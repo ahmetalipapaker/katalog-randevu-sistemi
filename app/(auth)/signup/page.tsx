@@ -43,6 +43,17 @@ export default function SignupPage() {
               autoComplete="new-password"
             />
           </div>
+          <div className="space-y-2">
+            <Label htmlFor="confirm_password">Şifre (Tekrar)</Label>
+            <Input
+              id="confirm_password"
+              name="confirm_password"
+              type="password"
+              required
+              minLength={6}
+              autoComplete="new-password"
+            />
+          </div>
           {state.error && <p className="text-sm text-destructive">{state.error}</p>}
         </CardContent>
         <CardFooter className="flex flex-col gap-3">

@@ -40,7 +40,8 @@ function LoginForm() {
         <CardContent className="space-y-4">
           {justRegistered && (
             <p className="rounded-md bg-secondary px-3 py-2 text-sm text-secondary-foreground">
-              Kayıt başarılı, şimdi giriş yapabilirsiniz.
+              Kayıt başarılı! Giriş yapabilmek için önce e-postana (spam klasörünü de kontrol et) gönderdiğimiz onay
+              linkine tıklaman gerekiyor.
             </p>
           )}
           <div className="space-y-2">

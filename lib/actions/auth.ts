@@ -18,6 +18,9 @@ export async function signIn(
   const { error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
+    if (error.message === "Email not confirmed") {
+      return { error: "E-postanı henüz onaylamamışsın. Gelen kutuna (ve spam'e) gelen onay linkine tıklayıp tekrar dene." };
+    }
     return { error: error.message };
   }
 
@@ -30,6 +33,11 @@ export async function signUp(
 ): Promise<AuthActionState> {
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
+  const confirmPassword = formData.get("confirm_password") as string;
+
+  if (password !== confirmPassword) {
+    return { error: "Girdiğin iki şifre birbiriyle uyuşmuyor." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({ email, password });
