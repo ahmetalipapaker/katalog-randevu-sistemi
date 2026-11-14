@@ -1,0 +1,375 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { updateBusiness, type BusinessActionState } from "@/lib/actions/business";
+import type { Business, BusinessType, ButtonStyle, FontChoice, SectionConfig } from "@/lib/types/database";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { ImageUploadField } from "./ImageUploadField";
+import { PublicPagePreview } from "./PublicPagePreview";
+import { FONT_OPTIONS } from "@/lib/fonts";
+import { BUTTON_STYLE_OPTIONS, SECTION_LABELS, getSectionConfig } from "@/lib/business-presentation";
+import { cn } from "@/lib/utils";
+
+const initialState: BusinessActionState = { error: null };
+
+interface Preset {
+  label: string;
+  themeColor: string;
+  fontFamily: FontChoice;
+  buttonStyle: ButtonStyle;
+}
+
+const PRESETS: Preset[] = [
+  { label: "Sade", themeColor: "#18181b", fontFamily: "inter", buttonStyle: "square" },
+  { label: "Klasik", themeColor: "#78350f", fontFamily: "playfair", buttonStyle: "rounded" },
+  { label: "Canlı", themeColor: "#16a34a", fontFamily: "poppins", buttonStyle: "pill" },
+  { label: "Butik", themeColor: "#be185d", fontFamily: "caveat", buttonStyle: "pill" },
+];
+
+export function EditBusinessForm({ business }: { business: Business }) {
+  const updateWithId = updateBusiness.bind(null, business.id);
+  const [state, formAction, pending] = useActionState(updateWithId, initialState);
+
+  const [name, setName] = useState(business.name);
+  const [businessType, setBusinessType] = useState<BusinessType>(business.business_type);
+  const [themeColor, setThemeColor] = useState(business.theme_color ?? "");
+  const [backgroundColor, setBackgroundColor] = useState(business.background_color ?? "");
+  const [aboutText, setAboutText] = useState(business.about_text ?? "");
+  const [instagramUrl, setInstagramUrl] = useState(business.instagram_url ?? "");
+  const [whatsappNumber, setWhatsappNumber] = useState(business.whatsapp_number ?? "");
+  const [logoPreview, setLogoPreview] = useState<string | null>(business.logo_url);
+  const [coverPreview, setCoverPreview] = useState<string | null>(business.cover_image_url);
+  const [fontFamily, setFontFamily] = useState<FontChoice | "">(business.font_family ?? "");
+  const [buttonStyle, setButtonStyle] = useState<ButtonStyle>(business.button_style ?? "rounded");
+  const [sections, setSections] = useState<SectionConfig[]>(getSectionConfig(business.section_order));
+  const [category, setCategory] = useState(business.category ?? "");
+  const [catalogLabel, setCatalogLabel] = useState(business.catalog_label ?? "");
+  const [bookingCtaLabel, setBookingCtaLabel] = useState(business.booking_cta_label ?? "");
+
+  function applyPreset(preset: Preset) {
+    setThemeColor(preset.themeColor);
+    setFontFamily(preset.fontFamily);
+    setButtonStyle(preset.buttonStyle);
+  }
+
+  function toggleSectionVisible(id: string) {
+    setSections((prev) => prev.map((s) => (s.id === id ? { ...s, visible: !s.visible } : s)));
+  }
+
+  function moveSection(index: number, direction: -1 | 1) {
+    setSections((prev) => {
+      const next = [...prev];
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return prev;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_280px]">
+      <Card>
+        <form action={formAction}>
+          <CardContent className="space-y-4 pt-6">
+            <div className="space-y-2">
+              <Label htmlFor="name">İşletme Adı</Label>
+              <Input id="name" name="name" required value={name} onChange={(e) => setName(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label>Genel Link</Label>
+              <Input value={`app.com/${business.slug}`} disabled />
+              <p className="text-xs text-muted-foreground">Yayındaki link değiştirilemez.</p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="business_type">İşletme Tipi</Label>
+              <select
+                id="business_type"
+                name="business_type"
+                required
+                value={businessType}
+                onChange={(e) => setBusinessType(e.target.value as BusinessType)}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="cafe">Ürün/Menü Kataloğu + Masa veya Sıra Rezervasyonu</option>
+                <option value="barber">Hizmet Kataloğu + Personel Bazlı Randevu Sistemi</option>
+              </select>
+              <p className="text-xs text-muted-foreground">
+                Bu, randevu/çakışma mantığını belirler. Müşteriye görünen ismi aşağıdaki "Kategori" ve metin
+                alanlarından özelleştirebilirsin (örn. "Diş Kliniği" olarak göster).
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="category">Kategori</Label>
+              <Input
+                id="category"
+                name="category"
+                placeholder="Örn: Diş Kliniği, Kuaför, Restoran"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Sadece görünüm amaçlı bir etiket, davranışı değiştirmez.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="catalog_label">Katalog Başlığı</Label>
+              <Input
+                id="catalog_label"
+                name="catalog_label"
+                placeholder={businessType === "barber" ? "Hizmetler" : "Menü"}
+                value={catalogLabel}
+                onChange={(e) => setCatalogLabel(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="booking_cta_label">Randevu/Rezervasyon Buton Metni</Label>
+              <Input
+                id="booking_cta_label"
+                name="booking_cta_label"
+                placeholder={businessType === "barber" ? "Randevu Al" : "Masa Ayırt"}
+                value={bookingCtaLabel}
+                onChange={(e) => setBookingCtaLabel(e.target.value)}
+              />
+            </div>
+
+            <ImageUploadField
+              label="Logo"
+              fieldName="logo_file"
+              initialUrl={business.logo_url}
+              aspect={1}
+              cropShape="round"
+              previewClassName="h-20 w-20 rounded-full object-cover"
+              onPreviewChange={setLogoPreview}
+            />
+
+            <ImageUploadField
+              label="Kapak Görseli"
+              fieldName="cover_image_file"
+              initialUrl={business.cover_image_url}
+              aspect={3}
+              previewClassName="h-24 w-full rounded-md object-cover"
+              onPreviewChange={setCoverPreview}
+            />
+
+            <div className="space-y-2">
+              <Label>Hazır Temalar</Label>
+              <div className="flex flex-wrap gap-2">
+                {PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => applyPreset(preset)}
+                    className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs hover:bg-accent"
+                  >
+                    <span
+                      className="h-3 w-3 rounded-full"
+                      style={{ backgroundColor: preset.themeColor }}
+                      aria-hidden
+                    />
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Bir temaya tıklamak renk, yazı tipi ve buton şeklini birlikte ayarlar — istersen aşağıdan tek tek de
+                değiştirebilirsin.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="theme_color">Tema Rengi</Label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={/^#[0-9a-fA-F]{6}$/.test(themeColor) ? themeColor : "#18181b"}
+                  onChange={(e) => setThemeColor(e.target.value)}
+                  className="h-10 w-12 cursor-pointer rounded-md border border-input bg-background"
+                  aria-label="Tema rengi seç"
+                />
+                <Input
+                  id="theme_color"
+                  name="theme_color"
+                  placeholder="#3b82f6"
+                  value={themeColor}
+                  onChange={(e) => setThemeColor(e.target.value)}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">#RRGGBB formatında, örn. #3b82f6. Boş bırakılabilir.</p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="background_color">Arka Plan Rengi</Label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={/^#[0-9a-fA-F]{6}$/.test(backgroundColor) ? backgroundColor : "#ffffff"}
+                  onChange={(e) => setBackgroundColor(e.target.value)}
+                  className="h-10 w-12 cursor-pointer rounded-md border border-input bg-background"
+                  aria-label="Arka plan rengi seç"
+                />
+                <Input
+                  id="background_color"
+                  name="background_color"
+                  placeholder="#f5f5f4"
+                  value={backgroundColor}
+                  onChange={(e) => setBackgroundColor(e.target.value)}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Public sayfanın arka planı. #RRGGBB formatında, boş bırakılabilir.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="font_family">Yazı Tipi</Label>
+              <select
+                id="font_family"
+                name="font_family"
+                value={fontFamily}
+                onChange={(e) => setFontFamily(e.target.value as FontChoice)}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="">Varsayılan</option>
+                {FONT_OPTIONS.map((f) => (
+                  <option key={f.value} value={f.value}>
+                    {f.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Buton Şekli</Label>
+              <div className="flex gap-2">
+                {BUTTON_STYLE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setButtonStyle(opt.value)}
+                    className={cn(
+                      "px-3 py-1.5 text-xs border",
+                      opt.radiusClass,
+                      buttonStyle === opt.value ? "border-primary bg-primary text-primary-foreground" : "hover:bg-accent"
+                    )}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <input type="hidden" name="button_style" value={buttonStyle} />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="about_text">Hakkımızda</Label>
+              <Textarea
+                id="about_text"
+                name="about_text"
+                rows={3}
+                placeholder="İşletmeniz hakkında kısa bir tanıtım yazısı"
+                value={aboutText}
+                onChange={(e) => setAboutText(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="instagram_url">Instagram Linki</Label>
+              <Input
+                id="instagram_url"
+                name="instagram_url"
+                placeholder="https://instagram.com/kullaniciadi"
+                value={instagramUrl}
+                onChange={(e) => setInstagramUrl(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="whatsapp_number">WhatsApp Numarası</Label>
+              <Input
+                id="whatsapp_number"
+                name="whatsapp_number"
+                placeholder="905xxxxxxxxx"
+                value={whatsappNumber}
+                onChange={(e) => setWhatsappNumber(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Başında + veya 0 olmadan, ülke koduyla (örn. 905551234567).
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Bölüm Sırası ve Görünürlüğü</Label>
+              <div className="space-y-1">
+                {sections.map((section, index) => (
+                  <div key={section.id} className="flex items-center justify-between rounded-md border px-3 py-2">
+                    <label className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={section.visible}
+                        onChange={() => toggleSectionVisible(section.id)}
+                      />
+                      {SECTION_LABELS[section.id]}
+                    </label>
+                    <div className="flex gap-1">
+                      <button
+                        type="button"
+                        onClick={() => moveSection(index, -1)}
+                        disabled={index === 0}
+                        className="rounded p-1 hover:bg-accent disabled:opacity-30"
+                        aria-label="Yukarı taşı"
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveSection(index, 1)}
+                        disabled={index === sections.length - 1}
+                        className="rounded p-1 hover:bg-accent disabled:opacity-30"
+                        aria-label="Aşağı taşı"
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <input type="hidden" name="section_order" value={JSON.stringify(sections)} />
+            </div>
+
+            {state.error && <p className="text-sm text-destructive">{state.error}</p>}
+          </CardContent>
+          <CardFooter>
+            <Button type="submit" disabled={pending}>
+              {pending ? "Kaydediliyor..." : "Kaydet"}
+            </Button>
+          </CardFooter>
+        </form>
+      </Card>
+
+      <div className="lg:sticky lg:top-6 lg:self-start">
+        <p className="mb-2 text-xs font-medium text-muted-foreground">Önizleme</p>
+        <PublicPagePreview
+          name={name}
+          businessType={businessType}
+          logoUrl={logoPreview}
+          coverUrl={coverPreview}
+          themeColor={themeColor || null}
+          backgroundColor={backgroundColor || null}
+          aboutText={aboutText}
+          instagramUrl={instagramUrl}
+          whatsappNumber={whatsappNumber}
+          fontFamily={fontFamily || null}
+          buttonStyle={buttonStyle}
+          sections={sections}
+          catalogLabel={catalogLabel || null}
+          bookingCtaLabel={bookingCtaLabel || null}
+        />
+      </div>
+    </div>
+  );
+}

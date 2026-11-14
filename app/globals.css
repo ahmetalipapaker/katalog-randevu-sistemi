@@ -1,0 +1,94 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 348 20% 98.5%;
+    --foreground: 348 15% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 348 15% 11%;
+    --primary: 348 55% 32%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 348 25% 95%;
+    --secondary-foreground: 348 25% 18%;
+    --muted: 348 15% 95.5%;
+    --muted-foreground: 348 8% 45%;
+    --accent: 348 35% 93%;
+    --accent-foreground: 348 60% 28%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 348 15% 89%;
+    --input: 348 15% 87%;
+    --ring: 348 55% 32%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 240 10% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 240 5.9% 10%;
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    --accent: 240 3.7% 15.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 240 4.9% 83.9%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  }
+}
+
+/* Dashboard + auth chrome only (see app/layout.tsx) — never the public
+   business page, which sets its own font via an inline style per business. */
+.panel-shell h1,
+.panel-shell h2,
+.panel-shell h3,
+.panel-shell h4 {
+  font-family: var(--font-heading), var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/* Decorative page-title banner (components/dashboard/PageHeader.tsx): solid
+   wine fading into a halftone dot pattern, clear of the text on the left. */
+.header-pattern {
+  /* Solid wine throughout (never fades to the light page background), so
+     white title text always has reliable contrast no matter how long it runs. */
+  background: linear-gradient(100deg, hsl(348 65% 22%) 0%, hsl(var(--primary)) 55%, hsl(var(--primary)) 100%);
+}
+.header-pattern::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  /* Anchored to the right 48% of the box geometrically (not a mask computed
+     against text length), so text — capped to the left 50% in PageHeader.tsx
+     — can never run under it, at any viewport width or text length. */
+  left: 52%;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 1.6px, transparent 1.7px);
+  background-size: 13px 13px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 25%, black 85%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, black 25%, black 85%, transparent 100%);
+}
+@media (max-width: 640px) {
+  .header-pattern::before {
+    display: none;
+  }
+}

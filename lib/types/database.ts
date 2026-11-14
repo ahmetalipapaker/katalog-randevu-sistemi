@@ -1,0 +1,205 @@
+// Hand-written to match supabase/schema.sql. Once the Supabase CLI is
+// wired up, this can be replaced with `supabase gen types typescript`.
+
+export type BusinessType = "cafe" | "barber";
+export type AppointmentStatus = "pending" | "confirmed" | "cancelled";
+export type FontChoice = "inter" | "playfair" | "caveat" | "poppins";
+export type ButtonStyle = "rounded" | "pill" | "square";
+export type SectionId = "about" | "social";
+export type SectionConfig = { id: SectionId; visible: boolean };
+
+// Plain `type` aliases (not `interface`) — TS's conditional-type inference
+// inside @supabase/postgrest-js's `.insert()`/`.update()` generics does not
+// resolve `Omit<...>` correctly over `interface` declarations, silently
+// collapsing the inferred Insert/Update type to `never`.
+export type Business = {
+  id: string;
+  owner_id: string;
+  slug: string;
+  name: string;
+  logo_url: string | null;
+  cover_image_url: string | null;
+  theme_color: string | null;
+  background_color: string | null;
+  about_text: string | null;
+  instagram_url: string | null;
+  whatsapp_number: string | null;
+  font_family: FontChoice | null;
+  button_style: ButtonStyle | null;
+  section_order: SectionConfig[] | null;
+  category: string | null;
+  catalog_label: string | null;
+  booking_cta_label: string | null;
+  business_type: BusinessType;
+  created_at: string;
+};
+
+export type Category = {
+  id: string;
+  business_id: string;
+  name: string;
+  sort_order: number;
+  created_at: string;
+};
+
+export type ServiceOrItem = {
+  id: string;
+  business_id: string;
+  category_id: string | null;
+  name: string;
+  description: string | null;
+  price: number;
+  duration_minutes: number | null;
+  image_url: string | null;
+  is_active: boolean;
+  created_at: string;
+};
+
+export type Staff = {
+  id: string;
+  business_id: string;
+  name: string;
+  is_active: boolean;
+  created_at: string;
+};
+
+export type Appointment = {
+  id: string;
+  business_id: string;
+  service_id: string | null;
+  staff_id: string | null;
+  customer_name: string;
+  customer_phone: string;
+  appointment_date: string;
+  appointment_time: string;
+  end_time: string | null;
+  status: AppointmentStatus;
+  created_at: string;
+};
+
+type TableDefinition<Row, Insert, Update> = {
+  Row: Row;
+  Insert: Insert;
+  Update: Update;
+  Relationships: [];
+};
+
+// Insert/Update types are written out explicitly (rather than derived with
+// `Omit`/`Partial`) so columns that are nullable or have a DB default
+// (logo_url, sort_order, price, is_active, status, ...) can be marked
+// optional with `?`, matching what Postgres actually requires on insert.
+
+export type BusinessInsert = {
+  owner_id: string;
+  slug: string;
+  name: string;
+  logo_url?: string | null;
+  cover_image_url?: string | null;
+  theme_color?: string | null;
+  background_color?: string | null;
+  about_text?: string | null;
+  instagram_url?: string | null;
+  whatsapp_number?: string | null;
+  font_family?: FontChoice | null;
+  button_style?: ButtonStyle | null;
+  section_order?: SectionConfig[] | null;
+  category?: string | null;
+  catalog_label?: string | null;
+  booking_cta_label?: string | null;
+  business_type: BusinessType;
+};
+export type BusinessUpdate = Partial<Omit<BusinessInsert, "owner_id" | "slug">>;
+
+export type CategoryInsert = {
+  business_id: string;
+  name: string;
+  sort_order?: number;
+};
+export type CategoryUpdate = Partial<Omit<CategoryInsert, "business_id">>;
+
+export type StaffInsert = {
+  business_id: string;
+  name: string;
+  is_active?: boolean;
+};
+export type StaffUpdate = Partial<Omit<StaffInsert, "business_id">>;
+
+export type ServiceOrItemInsert = {
+  id?: string;
+  business_id: string;
+  category_id?: string | null;
+  name: string;
+  description?: string | null;
+  price?: number;
+  duration_minutes?: number | null;
+  image_url?: string | null;
+  is_active?: boolean;
+};
+export type ServiceOrItemUpdate = Partial<Omit<ServiceOrItemInsert, "business_id">>;
+
+export type AppointmentInsert = {
+  id?: string;
+  business_id: string;
+  service_id?: string | null;
+  staff_id?: string | null;
+  customer_name: string;
+  customer_phone: string;
+  appointment_date: string;
+  appointment_time: string;
+  status?: AppointmentStatus;
+};
+export type AppointmentUpdate = Partial<Omit<AppointmentInsert, "business_id">>;
+
+// Read-only view (see supabase/schema.sql) exposing only the non-PII
+// columns of `appointments`, so the public booking page can check which
+// slots are taken (and a customer can look up their own booking by id)
+// without RLS blocking it or exposing customer data.
+export type AppointmentAvailabilityRow = {
+  id: string;
+  business_id: string;
+  service_id: string | null;
+  staff_id: string | null;
+  appointment_date: string;
+  appointment_time: string;
+  end_time: string | null;
+  status: AppointmentStatus;
+};
+
+type ViewDefinition<Row> = {
+  Row: Row;
+  Relationships: [];
+};
+
+export type AiUsage = {
+  business_id: string;
+  usage_date: string;
+  message_count: number;
+};
+
+export interface Database {
+  public: {
+    Tables: {
+      businesses: TableDefinition<Business, BusinessInsert, BusinessUpdate>;
+      categories: TableDefinition<Category, CategoryInsert, CategoryUpdate>;
+      services_or_items: TableDefinition<ServiceOrItem, ServiceOrItemInsert, ServiceOrItemUpdate>;
+      staff: TableDefinition<Staff, StaffInsert, StaffUpdate>;
+      appointments: TableDefinition<Appointment, AppointmentInsert, AppointmentUpdate>;
+      ai_usage: TableDefinition<AiUsage, AiUsage, Partial<AiUsage>>;
+    };
+    Views: {
+      appointment_availability: ViewDefinition<AppointmentAvailabilityRow>;
+    };
+    Functions: {
+      cancel_appointment: {
+        Args: { appointment_id: string };
+        Returns: void;
+      };
+      increment_ai_usage: {
+        Args: { p_business_id: string; p_daily_limit: number };
+        Returns: boolean;
+      };
+    };
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
+  };
+}
