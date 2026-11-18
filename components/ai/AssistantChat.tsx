@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Sparkles, Send } from "lucide-react";
+import { Sparkles, Send, ImagePlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -12,15 +12,21 @@ type ChatEntry = {
   id: string;
   role: "user" | "model";
   text: string;
+  imagePreviewUrl?: string;
+  // The image that produced this entry's proposals, kept around so "Uygula"
+  // can upload the same file — the server never echoes image bytes back.
+  sourceImage?: File;
   proposals?: (AssistantProposedAction & { status: "pending" | "applied" | "error" })[];
 };
 
 export function AssistantChat({ catalogLabel }: { catalogLabel: string }) {
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [input, setInput] = useState("");
+  const [pendingImage, setPendingImage] = useState<File | null>(null);
   const [isPending, startTransition] = useTransition();
   const [applyingKey, setApplyingKey] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   function scrollToBottom() {
     requestAnimationFrame(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }));
@@ -30,14 +36,21 @@ export function AssistantChat({ catalogLabel }: { catalogLabel: string }) {
     const text = input.trim();
     if (!text || isPending) return;
 
+    const image = pendingImage;
     const history: AssistantMessage[] = entries.map((e) => ({ role: e.role, text: e.text }));
-    const userEntry: ChatEntry = { id: crypto.randomUUID(), role: "user", text };
+    const userEntry: ChatEntry = {
+      id: crypto.randomUUID(),
+      role: "user",
+      text,
+      imagePreviewUrl: image ? URL.createObjectURL(image) : undefined,
+    };
     setEntries((prev) => [...prev, userEntry]);
     setInput("");
+    setPendingImage(null);
     scrollToBottom();
 
     startTransition(async () => {
-      const result = await sendAssistantMessage(history, text);
+      const result = await sendAssistantMessage(history, text, image ?? undefined);
       if ("error" in result) {
         setEntries((prev) => [
           ...prev,
@@ -50,6 +63,7 @@ export function AssistantChat({ catalogLabel }: { catalogLabel: string }) {
             id: crypto.randomUUID(),
             role: "model",
             text: result.reply,
+            sourceImage: image ?? undefined,
             proposals: result.proposals.map((p) => ({ ...p, status: "pending" as const })),
           },
         ]);
@@ -66,7 +80,7 @@ export function AssistantChat({ catalogLabel }: { catalogLabel: string }) {
       const proposal = entry?.proposals?.[proposalIndex];
       if (!proposal) return;
 
-      const { error } = await applyProposedAction(proposal);
+      const { error } = await applyProposedAction(proposal, entry?.sourceImage);
       setEntries((prev) =>
         prev.map((e) => {
           if (e.id !== entryId || !e.proposals) return e;
@@ -100,6 +114,14 @@ export function AssistantChat({ catalogLabel }: { catalogLabel: string }) {
                 entry.role === "user" ? "bg-primary text-primary-foreground" : "bg-muted"
               )}
             >
+              {entry.imagePreviewUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={entry.imagePreviewUrl}
+                  alt="Eklenen görsel"
+                  className="mb-1.5 max-h-40 rounded object-cover"
+                />
+              )}
               <p className="whitespace-pre-wrap">{entry.text}</p>
 
               {entry.proposals && entry.proposals.length > 0 && (
@@ -144,28 +166,64 @@ export function AssistantChat({ catalogLabel }: { catalogLabel: string }) {
         <div ref={bottomRef} />
       </div>
 
-      <div className="flex items-end gap-2 border-t p-3">
-        <Textarea
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              handleSend();
-            }
-          }}
-          placeholder="Bir talimat yaz..."
-          className="min-h-[44px] resize-none"
-          rows={1}
-        />
-        <Button
-          size="sm"
-          className="h-11 w-11 shrink-0 p-0"
-          onClick={handleSend}
-          disabled={isPending || !input.trim()}
-        >
-          <Send className="h-4 w-4" />
-        </Button>
+      <div className="border-t p-3">
+        {pendingImage && (
+          <div className="mb-2 flex items-center gap-2 rounded border bg-muted px-2 py-1 text-xs">
+            <span className="truncate">{pendingImage.name}</span>
+            <button
+              type="button"
+              onClick={() => setPendingImage(null)}
+              className="ml-auto text-muted-foreground hover:text-foreground"
+              aria-label="Görseli kaldır"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+        <div className="flex items-end gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) setPendingImage(file);
+              e.target.value = "";
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-11 w-11 shrink-0 p-0"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isPending}
+          >
+            <ImagePlus className="h-4 w-4" />
+          </Button>
+          <Textarea
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+              }
+            }}
+            placeholder="Bir talimat yaz..."
+            className="min-h-[44px] resize-none"
+            rows={1}
+          />
+          <Button
+            size="sm"
+            className="h-11 w-11 shrink-0 p-0"
+            onClick={handleSend}
+            disabled={isPending || !input.trim()}
+          >
+            <Send className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
     </div>
   );

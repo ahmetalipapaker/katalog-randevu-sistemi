@@ -1,13 +1,13 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const MEDIA_BUCKET = "business-media";
-const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 // The extension is looked up from this validated set, never from the
 // client-supplied file name — a client can claim any name/type it wants,
 // and the file is stored in a public bucket, so deriving the stored path's
 // extension from attacker-controlled input is an unrestricted-upload risk
 // (e.g. a file claiming to be an image but named "x.html").
-const ALLOWED_IMAGE_TYPES: Record<string, string> = {
+export const ALLOWED_IMAGE_TYPES: Record<string, string> = {
   "image/png": "png",
   "image/jpeg": "jpg",
   "image/webp": "webp",

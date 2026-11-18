@@ -2,6 +2,7 @@
 // wired up, this can be replaced with `supabase gen types typescript`.
 
 export type BusinessType = "cafe" | "barber";
+export type BusinessPlan = "deneme" | "temel" | "pro";
 export type AppointmentStatus = "pending" | "confirmed" | "cancelled";
 export type FontChoice = "inter" | "playfair" | "caveat" | "poppins";
 export type ButtonStyle = "rounded" | "pill" | "square";
@@ -31,6 +32,8 @@ export type Business = {
   catalog_label: string | null;
   booking_cta_label: string | null;
   business_type: BusinessType;
+  plan: BusinessPlan;
+  trial_ends_at: string;
   created_at: string;
 };
 

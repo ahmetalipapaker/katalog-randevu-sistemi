@@ -1,10 +1,18 @@
 import { GoogleGenAI, type FunctionDeclaration, Type } from "@google/genai";
-import type { Business, Category, ServiceOrItem } from "@/lib/types/database";
+import type { Business, BusinessPlan, Category, ServiceOrItem } from "@/lib/types/database";
 import { getCatalogLabel } from "@/lib/business-categories";
 
 // Shared Gemini free-tier key across all tenants; caps one business from
-// exhausting the quota for everyone else.
-export const DAILY_MESSAGE_LIMIT = 30;
+// exhausting the quota for everyone else. Pro plan gets a higher daily cap.
+const DAILY_MESSAGE_LIMITS: Record<BusinessPlan, number> = {
+  deneme: 5,
+  temel: 30,
+  pro: 100,
+};
+
+export function getDailyMessageLimit(plan: BusinessPlan): number {
+  return DAILY_MESSAGE_LIMITS[plan];
+}
 
 export type AssistantRole = "user" | "model";
 
@@ -132,6 +140,7 @@ KURALLAR:
 - Fiyat gibi sayısal değerlerde kullanıcının yazdığı rakamı birebir kullan, yorumlama.
 - Kullanıcı açıklama/kategori gibi içerik iyileştirmesi isterse, somut bir öneri metniyle propose_update_item çağır; sadece soyut tavsiye verme.
 - Katalog dışı konular (tema, logo, randevu ayarları vb.) sorulursa, bunların Ayarlar sayfasından elle yapılması gerektiğini kısaca belirt, araç çağırma.
+- Kullanıcı bir fotoğraf eklerse, fotoğrafa bakarak ürünü/hizmeti tanımla ve isim/açıklama/fiyat öner; fiyatı tahmin ederken makul bir değer kullan ama bunu net bir öneri olarak belirt.
 - Cevapların kısa, sade ve Türkçe olsun.
 
 Mevcut katalog (JSON):
@@ -144,6 +153,7 @@ export async function runCatalogAssistant(options: {
   items: ServiceOrItem[];
   history: AssistantMessage[];
   message: string;
+  image?: { data: string; mimeType: string };
 }): Promise<{ reply: string; proposals: AssistantProposedAction[] }> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
@@ -156,9 +166,16 @@ export async function runCatalogAssistant(options: {
   const ai = new GoogleGenAI({ apiKey, apiVersion: "v1beta" });
   const systemInstruction = buildSystemPrompt(options.business, options.categories, options.items);
 
+  const lastParts: ({ text: string } | { inlineData: { data: string; mimeType: string } })[] = [
+    { text: options.message },
+  ];
+  if (options.image) {
+    lastParts.push({ inlineData: { data: options.image.data, mimeType: options.image.mimeType } });
+  }
+
   const contents = [
     ...options.history.map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
-    { role: "user" as const, parts: [{ text: options.message }] },
+    { role: "user" as const, parts: lastParts },
   ];
 
   const response = await ai.models.generateContent({

@@ -34,6 +34,8 @@ create table public.businesses (
   catalog_label    text, -- overrides the default "Hizmetler"/"Menü" heading; null = use the business_type default
   booking_cta_label text, -- overrides the default "Randevu Al"/"Masa Ayırt" button text; null = use the business_type default
   business_type    text not null check (business_type in ('cafe', 'barber')),
+  plan             text not null default 'deneme' check (plan in ('deneme', 'temel', 'pro')), -- set manually until billing is wired up
+  trial_ends_at    timestamptz not null default (now() + interval '7 days'),
   created_at       timestamptz not null default now()
 );
 
