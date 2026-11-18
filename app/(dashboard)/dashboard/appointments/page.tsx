@@ -42,7 +42,7 @@ export default async function AppointmentsPage({
         }
       />
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <Link
           href={`/dashboard/appointments?date=${prevDate}`}
           className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
