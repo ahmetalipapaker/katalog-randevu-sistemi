@@ -356,6 +356,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
         <PublicPagePreview
           name={name}
           businessType={businessType}
+          plan={business.plan}
           logoUrl={logoPreview}
           coverUrl={coverPreview}
           themeColor={themeColor || null}
