@@ -36,6 +36,7 @@ create table public.businesses (
   business_type    text not null check (business_type in ('cafe', 'barber')),
   plan             text not null default 'deneme' check (plan in ('deneme', 'temel', 'pro')), -- set manually until billing is wired up
   trial_ends_at    timestamptz not null default (now() + interval '7 days'),
+  customer_ai_enabled boolean not null default false, -- owner opt-in; updateBusiness() rejects turning this on outside the pro plan
   created_at       timestamptz not null default now()
 );
 

@@ -137,14 +137,20 @@ export async function updateBusiness(
   // so ownership has to be checked here instead of relying on the DB.
   const { data: owned } = await supabase
     .from("businesses")
-    .select("owner_id")
+    .select("owner_id, plan")
     .eq("id", businessId)
     .maybeSingle();
   if (!owned || owned.owner_id !== user.id) {
     return { error: "Bu işletmeyi düzenleme yetkiniz yok." };
   }
 
+  const customerAiEnabled = formData.get("customer_ai_enabled") === "on";
+  if (customerAiEnabled && owned.plan !== "pro") {
+    redirect("/dashboard/kilavuz#planlar");
+  }
+
   const update: BusinessUpdate = {
+    customer_ai_enabled: customerAiEnabled,
     name,
     business_type: businessType,
     theme_color: parseThemeColor(formData.get("theme_color")),

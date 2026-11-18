@@ -50,6 +50,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
   const [category, setCategory] = useState(business.category ?? "");
   const [catalogLabel, setCatalogLabel] = useState(business.catalog_label ?? "");
   const [bookingCtaLabel, setBookingCtaLabel] = useState(business.booking_cta_label ?? "");
+  const [customerAiEnabled, setCustomerAiEnabled] = useState(business.customer_ai_enabled ?? false);
 
   function applyPreset(preset: Preset) {
     setThemeColor(preset.themeColor);
@@ -138,6 +139,23 @@ export function EditBusinessForm({ business }: { business: Business }) {
                 value={bookingCtaLabel}
                 onChange={(e) => setBookingCtaLabel(e.target.value)}
               />
+            </div>
+
+            <div className="space-y-2 rounded-md border p-3">
+              <label className="flex items-start gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={customerAiEnabled}
+                  onChange={(e) => setCustomerAiEnabled(e.target.checked)}
+                />
+                Müşteri AI Önerisi
+              </label>
+              <p className="text-xs text-muted-foreground">
+                Müşterileriniz sayfanızda AI'a ürün/hizmet önerisi sorabilsin. Pro plan gerektirir — Pro değilseniz
+                kaydet dediğinizde plan yükseltme sayfasına yönlendirilirsiniz.
+              </p>
+              <input type="hidden" name="customer_ai_enabled" value={customerAiEnabled ? "on" : "off"} />
             </div>
 
             <ImageUploadField
@@ -356,7 +374,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
         <PublicPagePreview
           name={name}
           businessType={businessType}
-          plan={business.plan}
+          customerAiEnabled={customerAiEnabled}
           logoUrl={logoPreview}
           coverUrl={coverPreview}
           themeColor={themeColor || null}

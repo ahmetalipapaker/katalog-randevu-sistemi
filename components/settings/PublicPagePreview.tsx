@@ -1,11 +1,7 @@
-"use client";
-
-import { useState } from "react";
 import type { ReactNode } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { Instagram, MessageCircle, Sparkles } from "lucide-react";
-import type { BusinessPlan, BusinessType, ButtonStyle, FontChoice, SectionConfig } from "@/lib/types/database";
+import type { BusinessType, ButtonStyle, FontChoice, SectionConfig } from "@/lib/types/database";
 import { getFontOption } from "@/lib/fonts";
 import { getButtonRadiusClass, getSectionConfig } from "@/lib/business-presentation";
 import { getCatalogLabel, getBookingCtaLabel } from "@/lib/business-categories";
@@ -14,7 +10,7 @@ import { cn } from "@/lib/utils";
 interface PublicPagePreviewProps {
   name: string;
   businessType: BusinessType;
-  plan: BusinessPlan;
+  customerAiEnabled: boolean;
   logoUrl: string | null;
   coverUrl: string | null;
   themeColor: string | null;
@@ -32,7 +28,7 @@ interface PublicPagePreviewProps {
 export function PublicPagePreview({
   name,
   businessType,
-  plan,
+  customerAiEnabled,
   logoUrl,
   coverUrl,
   themeColor,
@@ -46,11 +42,9 @@ export function PublicPagePreview({
   catalogLabel,
   bookingCtaLabel,
 }: PublicPagePreviewProps) {
-  const [showAiNote, setShowAiNote] = useState(false);
   const accentColor = themeColor || undefined;
   const fontOption = getFontOption(fontFamily);
   const resolvedSections = getSectionConfig(sections ?? null);
-  const isPro = plan === "pro";
 
   const sectionContent: Record<string, ReactNode> = {
     about: aboutText ? <p className="mt-1 text-[11px] text-muted-foreground">{aboutText}</p> : null,
@@ -108,31 +102,14 @@ export function PublicPagePreview({
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={() => setShowAiNote((v) => !v)}
-        className="absolute bottom-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full shadow-md"
-        style={{ backgroundColor: accentColor ?? "#18181b" }}
-        aria-label="Müşteri AI önerisi"
-      >
-        <Sparkles className="h-3.5 w-3.5 text-white" />
-      </button>
-
-      {showAiNote && (
-        <div className="absolute bottom-12 right-2.5 z-10 w-48 rounded-lg border bg-background p-2.5 text-[11px] shadow-lg">
-          {isPro ? (
-            <p>Müşteri AI önerisi çok yakında burada aktif olacak.</p>
-          ) : (
-            <>
-              <p className="font-medium">Müşteri AI önerisi — Pro özelliği</p>
-              <p className="mt-1 text-muted-foreground">
-                Müşterilerin ürün/hizmet önerisi alabilmesi için Pro plana geçmen gerekiyor.
-              </p>
-              <Link href="/dashboard/kilavuz#planlar" className="mt-1.5 inline-block underline">
-                Planları gör
-              </Link>
-            </>
-          )}
+      {customerAiEnabled && (
+        <div
+          className="absolute bottom-2.5 right-2.5 flex h-8 w-8 items-center justify-center rounded-full shadow-md"
+          style={{ backgroundColor: accentColor ?? "#18181b" }}
+          aria-label="Müşteri AI önerisi aktif"
+          title="Müşteri AI önerisi aktif"
+        >
+          <Sparkles className="h-3.5 w-3.5 text-white" />
         </div>
       )}
     </div>
