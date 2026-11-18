@@ -94,7 +94,7 @@ export function AssistantChat({ catalogLabel }: { catalogLabel: string }) {
   }
 
   return (
-    <div className="flex h-[70vh] flex-col rounded-lg border bg-card">
+    <div className="flex h-[50vh] flex-col rounded-lg border bg-card sm:h-[70vh]">
       <div className="flex-1 space-y-4 overflow-y-auto p-4">
         {entries.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
