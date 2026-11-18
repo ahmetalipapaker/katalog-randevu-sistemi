@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { ImageUploadField } from "./ImageUploadField";
 import { PublicPagePreview } from "./PublicPagePreview";
@@ -141,20 +142,15 @@ export function EditBusinessForm({ business }: { business: Business }) {
               />
             </div>
 
-            <div className="space-y-2 rounded-md border p-3">
-              <label className="flex items-start gap-2 text-sm font-medium">
-                <input
-                  type="checkbox"
-                  className="mt-0.5"
-                  checked={customerAiEnabled}
-                  onChange={(e) => setCustomerAiEnabled(e.target.checked)}
-                />
-                Müşteri AI Önerisi
-              </label>
-              <p className="text-xs text-muted-foreground">
-                Müşterileriniz sayfanızda AI'a ürün/hizmet önerisi sorabilsin. Pro plan gerektirir — Pro değilseniz
-                kaydet dediğinizde plan yükseltme sayfasına yönlendirilirsiniz.
-              </p>
+            <div className="flex items-start justify-between gap-4 rounded-md border p-3">
+              <div className="space-y-1">
+                <Label htmlFor="customer_ai_enabled">Müşteri AI Önerisi</Label>
+                <p className="text-xs text-muted-foreground">
+                  Müşterileriniz sayfanızda AI&apos;a ürün/hizmet önerisi sorabilsin. Pro plan gerektirir — Pro
+                  değilseniz kaydet dediğinizde plan yükseltme sayfasına yönlendirilirsiniz.
+                </p>
+              </div>
+              <Switch id="customer_ai_enabled" checked={customerAiEnabled} onCheckedChange={setCustomerAiEnabled} />
               <input type="hidden" name="customer_ai_enabled" value={customerAiEnabled ? "on" : "off"} />
             </div>
 
