@@ -15,14 +15,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const business = await getCurrentBusiness();
 
   return (
-    <div className="panel-shell flex min-h-screen">
+    <div className="panel-shell flex min-h-screen flex-col lg:flex-row">
       <Sidebar businessType={business?.business_type ?? null} />
       <div className="flex flex-1 flex-col">
-        <header className="flex items-center justify-between border-b px-6 py-4">
-          <span className="text-sm text-muted-foreground">{user.email}</span>
+        <header className="flex items-center justify-between border-b px-4 py-4 sm:px-6">
+          <span className="truncate text-sm text-muted-foreground">{user.email}</span>
           <SignOutButton />
         </header>
-        <main className="flex-1 p-6">{children}</main>
+        <main className="flex-1 p-4 sm:p-6">{children}</main>
       </div>
     </div>
   );

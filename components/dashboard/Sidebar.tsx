@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, BookOpen, CalendarDays, Settings, Users, Sparkles, Compass } from "lucide-react";
+import { LayoutDashboard, BookOpen, CalendarDays, Settings, Users, Sparkles, Compass, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { BusinessType } from "@/lib/types/database";
 
@@ -22,28 +23,66 @@ const trailingLinks = [
 
 export function Sidebar({ businessType }: { businessType: BusinessType | null }) {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
   const links = [...baseLinks, ...(businessType === "barber" ? [staffLink] : []), ...trailingLinks];
 
+  function renderLinks(onNavigate?: () => void) {
+    return links.map(({ href, label, icon: Icon }) => {
+      const active = pathname === href;
+      return (
+        <Link
+          key={href}
+          href={href}
+          onClick={onNavigate}
+          className={cn(
+            "flex items-center gap-2 rounded-md border-l-2 px-3 py-2 text-sm font-medium transition-colors",
+            active
+              ? "border-primary bg-accent text-primary"
+              : "border-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          )}
+        >
+          <Icon className="h-4 w-4" />
+          {label}
+        </Link>
+      );
+    });
+  }
+
   return (
-    <nav className="flex w-56 flex-col gap-1 border-r p-4">
-      {links.map(({ href, label, icon: Icon }) => {
-        const active = pathname === href;
-        return (
-          <Link
-            key={href}
-            href={href}
-            className={cn(
-              "flex items-center gap-2 rounded-md border-l-2 px-3 py-2 text-sm font-medium transition-colors",
-              active
-                ? "border-primary bg-accent text-primary"
-                : "border-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-            )}
-          >
-            <Icon className="h-4 w-4" />
-            {label}
-          </Link>
-        );
-      })}
-    </nav>
+    <>
+      <div className="flex items-center justify-between border-b p-4 lg:hidden">
+        <span className="text-sm font-semibold">Menü</span>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Menüyü aç"
+          className="rounded-md p-1.5 hover:bg-accent"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+      </div>
+
+      <nav className="hidden w-56 shrink-0 flex-col gap-1 border-r p-4 lg:flex">{renderLinks()}</nav>
+
+      {open && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} aria-hidden />
+          <nav className="absolute left-0 top-0 flex h-full w-64 flex-col gap-1 bg-background p-4 shadow-lg">
+            <div className="mb-2 flex items-center justify-between">
+              <span className="text-sm font-semibold">Menü</span>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Menüyü kapat"
+                className="rounded-md p-1.5 hover:bg-accent"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {renderLinks(() => setOpen(false))}
+          </nav>
+        </div>
+      )}
+    </>
   );
 }
