@@ -9,12 +9,6 @@ export interface RedeemCodeState {
   grantedPlan?: BusinessPlan | null;
 }
 
-const PLAN_LABELS: Record<BusinessPlan, string> = {
-  deneme: "Deneme",
-  temel: "Temel",
-  pro: "Pro",
-};
-
 export async function redeemPromoCode(
   businessId: string,
   _prevState: RedeemCodeState,
@@ -38,5 +32,3 @@ export async function redeemPromoCode(
   revalidatePath("/dashboard", "layout");
   return { error: null, grantedPlan: data as BusinessPlan };
 }
-
-export { PLAN_LABELS };
