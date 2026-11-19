@@ -3,7 +3,18 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, BookOpen, CalendarDays, Settings, Users, Sparkles, Compass, Menu, X } from "lucide-react";
+import {
+  LayoutDashboard,
+  BookOpen,
+  CalendarDays,
+  Settings,
+  Users,
+  Sparkles,
+  Compass,
+  CreditCard,
+  Menu,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { BusinessType } from "@/lib/types/database";
 
@@ -19,6 +30,7 @@ const staffLink = { href: "/dashboard/staff", label: "Çalışanlar", icon: User
 const trailingLinks = [
   { href: "/dashboard/appointments", label: "Randevular", icon: CalendarDays },
   { href: "/dashboard/settings", label: "Ayarlar", icon: Settings },
+  { href: "/dashboard/planlarim", label: "Planlarım", icon: CreditCard },
 ];
 
 export function Sidebar({ businessType }: { businessType: BusinessType | null }) {

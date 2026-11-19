@@ -146,7 +146,7 @@ export async function updateBusiness(
 
   const customerAiEnabled = formData.get("customer_ai_enabled") === "on";
   if (customerAiEnabled && owned.plan !== "pro") {
-    redirect("/dashboard/kilavuz#planlar");
+    redirect("/dashboard/planlarim");
   }
 
   const update: BusinessUpdate = {

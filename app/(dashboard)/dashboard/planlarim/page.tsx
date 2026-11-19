@@ -1,0 +1,71 @@
+import { getCurrentBusiness } from "@/lib/data/business";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { PageHeader } from "@/components/dashboard/PageHeader";
+import { RedeemCodeForm } from "@/components/settings/RedeemCodeForm";
+import { cn } from "@/lib/utils";
+
+const PLANS = [
+  {
+    id: "deneme" as const,
+    title: "Deneme",
+    price: "7 gün ücretsiz",
+    features: ["Katalog ve randevu yönetimi", "AI Asistan: günde 5 mesaj"],
+  },
+  {
+    id: "temel" as const,
+    title: "Temel",
+    price: "500 TL/ay",
+    features: ["Katalog ve randevu yönetimi", "AI Asistan: günde 30 mesaj"],
+  },
+  {
+    id: "pro" as const,
+    title: "Pro",
+    price: "1000 TL/ay",
+    features: ["AI Asistan: günde 100 mesaj", "Müşteri AI önerisi (yakında)"],
+  },
+];
+
+export default async function PlanlarimPage() {
+  const business = await getCurrentBusiness();
+
+  return (
+    <div className="max-w-3xl space-y-6">
+      <PageHeader
+        title="Planlarım"
+        description="Mevcut planını gör, dilersen bir kod kullanarak plan değiştir."
+      />
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        {PLANS.map((p) => {
+          const isCurrent = business?.plan === p.id;
+          return (
+            <Card key={p.id} className={cn(isCurrent && "border-primary")}>
+              <CardHeader className="pb-2">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  {p.title}
+                  {isCurrent && (
+                    <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-medium text-primary-foreground">
+                      Mevcut Planın
+                    </span>
+                  )}
+                </CardTitle>
+                <CardDescription>{p.price}</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-1 pt-0 text-sm text-muted-foreground">
+                {p.features.map((f) => (
+                  <p key={f}>• {f}</p>
+                ))}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      <p className="text-xs text-muted-foreground">
+        Plan yükseltmek için şimdilik bizimle doğrudan iletişime geç, ödeme sistemi yakında bu sayfaya eklenecek.
+      </p>
+
+      {business && <RedeemCodeForm businessId={business.id} />}
+    </div>
+  );
+}
