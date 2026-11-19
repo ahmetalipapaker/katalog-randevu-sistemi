@@ -433,6 +433,100 @@ $$;
 grant execute on function public.increment_ai_usage(uuid, int) to authenticated;
 
 -- -------------------------------------------------------------------------
+-- Redeemable codes: grant a plan when redeemed. Two uses of the same
+-- mechanism — 'admin' codes are the owner's own test codes (unlimited,
+-- reusable, switch a business between plans for QA without touching SQL),
+-- 'promo' codes are future real customer-facing promotions (limited uses,
+-- optional expiry, one redemption per business). RLS is enabled with no
+-- policies (default deny), matching ai_usage above — codes are only ever
+-- read/redeemed through the SECURITY DEFINER function below.
+-- -------------------------------------------------------------------------
+create table public.promo_codes (
+  id          uuid primary key default gen_random_uuid(),
+  code        text not null unique,
+  type        text not null default 'promo' check (type in ('admin', 'promo')),
+  grants_plan text not null check (grants_plan in ('deneme', 'temel', 'pro')),
+  max_uses    integer, -- null = unlimited; ignored for type = 'admin'
+  used_count  integer not null default 0,
+  expires_at  timestamptz, -- null = never expires
+  active      boolean not null default true,
+  note        text, -- internal note, e.g. 'Kasım 2026 lansman promosyonu'
+  created_at  timestamptz not null default now()
+);
+
+alter table public.promo_codes enable row level security;
+
+-- Tracks which business already redeemed which 'promo'-type code, so a
+-- one-per-business promo can't be redeemed twice. 'admin' codes skip this
+-- table entirely — the owner needs to switch plans back and forth freely.
+create table public.promo_code_redemptions (
+  id            uuid primary key default gen_random_uuid(),
+  promo_code_id uuid not null references public.promo_codes(id) on delete cascade,
+  business_id   uuid not null references public.businesses(id) on delete cascade,
+  redeemed_at   timestamptz not null default now(),
+  unique (promo_code_id, business_id)
+);
+
+alter table public.promo_code_redemptions enable row level security;
+
+create or replace function public.redeem_promo_code(p_business_id uuid, p_code text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_promo record;
+begin
+  if not exists (
+    select 1 from public.businesses where id = p_business_id and owner_id = auth.uid()
+  ) then
+    raise exception 'Bu işletme için yetkiniz yok.';
+  end if;
+
+  select * into v_promo from public.promo_codes where code = upper(trim(p_code));
+
+  if not found or not v_promo.active then
+    raise exception 'Kod geçersiz.';
+  end if;
+
+  if v_promo.expires_at is not null and v_promo.expires_at < now() then
+    raise exception 'Kodun süresi dolmuş.';
+  end if;
+
+  if v_promo.type = 'promo' then
+    if v_promo.max_uses is not null and v_promo.used_count >= v_promo.max_uses then
+      raise exception 'Kod kullanım limitine ulaşmış.';
+    end if;
+
+    if exists (
+      select 1 from public.promo_code_redemptions
+      where promo_code_id = v_promo.id and business_id = p_business_id
+    ) then
+      raise exception 'Bu kodu zaten kullandınız.';
+    end if;
+
+    insert into public.promo_code_redemptions (promo_code_id, business_id)
+    values (v_promo.id, p_business_id);
+
+    update public.promo_codes set used_count = used_count + 1 where id = v_promo.id;
+  end if;
+
+  update public.businesses set plan = v_promo.grants_plan where id = p_business_id;
+
+  return v_promo.grants_plan;
+end;
+$$;
+
+grant execute on function public.redeem_promo_code(uuid, text) to authenticated;
+
+insert into public.promo_codes (code, type, grants_plan, note) values
+  ('KRADMIN-DENEME', 'admin', 'deneme', 'Sahip test kodu - Deneme planı'),
+  ('KRADMIN-TEMEL', 'admin', 'temel', 'Sahip test kodu - Temel planı'),
+  ('KRADMIN-PRO', 'admin', 'pro', 'Sahip test kodu - Pro planı')
+on conflict (code) do nothing;
+
+-- -------------------------------------------------------------------------
 -- Base table grants (RLS policies above decide which rows; this decides
 -- whether the role may attempt the operation at all)
 -- -------------------------------------------------------------------------

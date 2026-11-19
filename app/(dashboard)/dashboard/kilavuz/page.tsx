@@ -15,7 +15,7 @@ import { getCatalogLabel, getBookingCtaLabel } from "@/lib/business-categories";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { PageHeader } from "@/components/dashboard/PageHeader";
-import { AdminPlanSwitcher } from "@/components/settings/AdminPlanSwitcher";
+import { RedeemCodeForm } from "@/components/settings/RedeemCodeForm";
 import { cn } from "@/lib/utils";
 
 const PLANS = [
@@ -206,7 +206,7 @@ export default async function GuidePage() {
         <p className="mt-2 text-xs text-muted-foreground">
           Plan yükseltmek için şimdilik bizimle doğrudan iletişime geç, ödeme sistemi yakında bu sayfaya eklenecek.
         </p>
-        {business && <AdminPlanSwitcher businessId={business.id} />}
+        {business && <RedeemCodeForm businessId={business.id} />}
       </div>
 
       <div>
