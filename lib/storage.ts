@@ -45,3 +45,33 @@ export async function uploadImage(
   // Cache-bust so the browser/CDN doesn't keep serving the old file at the same path.
   return { url: `${data.publicUrl}?v=${Date.now()}`, error: null };
 }
+
+// Best-effort cleanup when a business is deleted. Only goes two levels
+// deep (the business folder itself, plus its items/ subfolder) because
+// that's the only nesting uploadImage() ever creates — logo/cover files
+// live directly under the business id, item photos one level under
+// items/. Errors are swallowed: an orphaned file is a storage-cost
+// annoyance, not a reason to fail the deletion the caller already
+// committed to.
+export async function deleteBusinessMedia(businessId: string): Promise<void> {
+  const admin = createAdminClient();
+  const bucket = admin.storage.from(MEDIA_BUCKET);
+
+  try {
+    const [{ data: topLevel }, { data: items }] = await Promise.all([
+      bucket.list(businessId),
+      bucket.list(`${businessId}/items`),
+    ]);
+
+    const paths = [
+      ...(topLevel ?? []).filter((f) => f.id).map((f) => `${businessId}/${f.name}`),
+      ...(items ?? []).filter((f) => f.id).map((f) => `${businessId}/items/${f.name}`),
+    ];
+
+    if (paths.length > 0) {
+      await bucket.remove(paths);
+    }
+  } catch {
+    // Cleanup is best-effort — see comment above.
+  }
+}

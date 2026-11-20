@@ -3,6 +3,8 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { deleteBusinessMedia } from "@/lib/storage";
 
 export interface AuthActionState {
   error: string | null;
@@ -115,4 +117,36 @@ export async function updatePassword(
   }
 
   redirect("/dashboard");
+}
+
+export async function deleteAccount(
+  _prevState: AuthActionState,
+  formData: FormData
+): Promise<AuthActionState> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const confirmEmail = (formData.get("confirm_email") as string)?.trim().toLowerCase();
+  if (confirmEmail !== user.email?.toLowerCase()) {
+    return { error: "Silmek için e-posta adresini tam olarak yazmalısın." };
+  }
+
+  const { data: owned } = await supabase.from("businesses").select("id").eq("owner_id", user.id).maybeSingle();
+  if (owned) {
+    await deleteBusinessMedia(owned.id);
+  }
+
+  const admin = createAdminClient();
+  // Deleting the auth user cascades (on delete cascade) to the businesses
+  // row and everything under it — categories, items, appointments, staff.
+  const { error: deleteError } = await admin.auth.admin.deleteUser(user.id);
+  if (deleteError) {
+    return { error: deleteError.message };
+  }
+
+  await supabase.auth.signOut();
+  redirect("/login");
 }

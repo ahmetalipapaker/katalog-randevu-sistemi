@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { uploadImage } from "@/lib/storage";
+import { uploadImage, deleteBusinessMedia } from "@/lib/storage";
 import { CATEGORY_PRESETS } from "@/lib/business-categories";
 import type { BusinessType, BusinessUpdate, ButtonStyle, FontChoice, SectionConfig } from "@/lib/types/database";
 
@@ -188,4 +188,40 @@ export async function updateBusiness(
 
   revalidatePath("/dashboard", "layout");
   return { error: null };
+}
+
+export async function deleteBusiness(
+  businessId: string,
+  _prevState: BusinessActionState,
+  formData: FormData
+): Promise<BusinessActionState> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+
+  const { data: owned } = await supabase
+    .from("businesses")
+    .select("owner_id, slug")
+    .eq("id", businessId)
+    .maybeSingle();
+  if (!owned || owned.owner_id !== user.id) {
+    return { error: "Bu işletmeyi silme yetkiniz yok." };
+  }
+
+  const confirmSlug = (formData.get("confirm_slug") as string)?.trim();
+  if (confirmSlug !== owned.slug) {
+    return { error: `Silmek için işletme linkini ("${owned.slug}") tam olarak yazmalısın.` };
+  }
+
+  await deleteBusinessMedia(businessId);
+
+  const { error } = await supabase.from("businesses").delete().eq("id", businessId);
+  if (error) {
+    return { error: error.message };
+  }
+
+  revalidatePath("/dashboard", "layout");
+  redirect("/dashboard/kilavuz");
 }
