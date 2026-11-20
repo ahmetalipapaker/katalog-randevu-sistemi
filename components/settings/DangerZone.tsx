@@ -21,7 +21,7 @@ export function DangerZone({
 }) {
   return (
     <div className="space-y-4 rounded-lg border border-destructive/40 p-4">
-      <h2 className="text-sm font-semibold text-destructive">Tehlikeli Bölge</h2>
+      <h2 className="text-sm font-semibold text-destructive">Hesap Düzenleme</h2>
 
       {businessId && businessSlug && (
         <DeleteBusinessForm businessId={businessId} businessSlug={businessSlug} />

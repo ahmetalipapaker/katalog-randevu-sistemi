@@ -1,14 +1,21 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getCurrentBusiness } from "@/lib/data/business";
+import { createClient } from "@/lib/supabase/server";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { QrCodeCard } from "@/components/dashboard/QrCodeCard";
 import { PageHeader } from "@/components/dashboard/PageHeader";
+import { DangerZone } from "@/components/settings/DangerZone";
 
 export default async function DashboardPage() {
   const business = await getCurrentBusiness();
   if (!business) redirect("/dashboard/kilavuz");
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   return (
     <div className="space-y-4">
@@ -22,6 +29,10 @@ export default async function DashboardPage() {
         </Link>
       </div>
       <QrCodeCard slug={business.slug} />
+
+      {user?.email && (
+        <DangerZone businessId={business.id} businessSlug={business.slug} userEmail={user.email} />
+      )}
     </div>
   );
 }
