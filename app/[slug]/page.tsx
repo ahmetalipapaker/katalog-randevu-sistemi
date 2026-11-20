@@ -8,6 +8,7 @@ import { getFontOption } from "@/lib/fonts";
 import { getSectionConfig } from "@/lib/business-presentation";
 import { getCatalogLabel } from "@/lib/business-categories";
 import { CategoryGroup } from "./CategoryGroup";
+import { CategoryBrowser } from "./CategoryBrowser";
 import { BookingButton } from "./BookingButton";
 
 function whatsappHref(number: string) {
@@ -102,21 +103,20 @@ export default async function PublicBusinessPage({
       </header>
 
       <main className="space-y-6 px-4 py-6">
-        {categories.map((category) => (
-          <CategoryGroup
-            key={category.id}
-            category={category}
-            items={items.filter((item) => item.category_id === category.id)}
-            businessType={business.business_type}
-          />
-        ))}
-        {uncategorized.length > 0 && (
-          <CategoryGroup category={null} items={uncategorized} businessType={business.business_type} />
-        )}
-        {isEmpty && (
+        {isEmpty ? (
           <p className="text-sm text-muted-foreground">
             Henüz {business.business_type === "barber" ? "hizmet" : "ürün"} eklenmemiş.
           </p>
+        ) : categories.length === 0 ? (
+          <CategoryGroup category={null} items={uncategorized} businessType={business.business_type} />
+        ) : (
+          <CategoryBrowser
+            categories={categories}
+            items={items}
+            uncategorized={uncategorized}
+            businessType={business.business_type}
+            accentColor={accentColor}
+          />
         )}
       </main>
 

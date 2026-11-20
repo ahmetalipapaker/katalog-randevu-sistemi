@@ -43,6 +43,7 @@ export type Category = {
   id: string;
   business_id: string;
   name: string;
+  image_url: string | null;
   sort_order: number;
   created_at: string;
 };
@@ -117,8 +118,10 @@ export type BusinessInsert = {
 export type BusinessUpdate = Partial<Omit<BusinessInsert, "owner_id" | "slug">>;
 
 export type CategoryInsert = {
+  id?: string;
   business_id: string;
   name: string;
+  image_url?: string | null;
   sort_order?: number;
 };
 export type CategoryUpdate = Partial<Omit<CategoryInsert, "business_id">>;

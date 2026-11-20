@@ -71,6 +71,7 @@ create table public.categories (
   id          uuid primary key default gen_random_uuid(),
   business_id uuid not null references public.businesses(id) on delete cascade,
   name        text not null,
+  image_url   text,
   sort_order  integer not null default 0,
   created_at  timestamptz not null default now()
 );

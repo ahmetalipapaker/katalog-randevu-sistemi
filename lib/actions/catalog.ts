@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { uploadImage } from "@/lib/storage";
-import type { ServiceOrItemUpdate } from "@/lib/types/database";
+import type { CategoryUpdate, ServiceOrItemUpdate } from "@/lib/types/database";
 
 export interface CatalogActionState {
   error: string | null;
@@ -43,17 +43,34 @@ export async function createCategory(
   if (!name) return { error: "Kategori adı gerekli." };
 
   const supabase = await createClient();
+  const ownershipError = await assertOwnsBusiness(supabase, businessId);
+  if (ownershipError) return { error: ownershipError };
+
+  // Generated here (rather than left to the DB default) so the category's
+  // storage path is known before the row exists, for the image upload below.
+  const categoryId = crypto.randomUUID();
+
+  let image_url: string | null = null;
+  const imageFile = formData.get("image_file");
+  if (imageFile instanceof File && imageFile.size > 0) {
+    const { url, error: uploadError } = await uploadImage(`${businessId}/categories/${categoryId}`, imageFile);
+    if (uploadError) return { error: uploadError };
+    image_url = url;
+  }
+
   const { error } = await supabase
     .from("categories")
-    .insert({ business_id: businessId, name, sort_order: 0 });
+    .insert({ id: categoryId, business_id: businessId, name, image_url, sort_order: 0 });
 
   if (error) return { error: error.message };
 
   revalidatePath("/dashboard/catalog");
+  revalidatePath("/[slug]", "page");
   return { error: null };
 }
 
-export async function renameCategory(
+export async function updateCategory(
+  businessId: string,
   categoryId: string,
   _prevState: CatalogActionState,
   formData: FormData
@@ -62,11 +79,24 @@ export async function renameCategory(
   if (!name) return { error: "Kategori adı gerekli." };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("categories").update({ name }).eq("id", categoryId);
+  const ownershipError = await assertOwnsBusiness(supabase, businessId);
+  if (ownershipError) return { error: ownershipError };
+
+  const update: CategoryUpdate = { name };
+
+  const imageFile = formData.get("image_file");
+  if (imageFile instanceof File && imageFile.size > 0) {
+    const { url, error: uploadError } = await uploadImage(`${businessId}/categories/${categoryId}`, imageFile);
+    if (uploadError) return { error: uploadError };
+    update.image_url = url;
+  }
+
+  const { error } = await supabase.from("categories").update(update).eq("id", categoryId);
 
   if (error) return { error: error.message };
 
   revalidatePath("/dashboard/catalog");
+  revalidatePath("/[slug]", "page");
   return { error: null };
 }
 

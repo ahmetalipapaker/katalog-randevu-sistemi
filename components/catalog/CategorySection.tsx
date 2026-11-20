@@ -1,9 +1,10 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { renameCategory, deleteCategory, type CatalogActionState } from "@/lib/actions/catalog";
+import { updateCategory, deleteCategory, type CatalogActionState } from "@/lib/actions/catalog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ImageUploadField } from "@/components/settings/ImageUploadField";
 import { ItemForm } from "./ItemForm";
 import { ItemRow } from "./ItemRow";
 import type { Category, ServiceOrItem, BusinessType } from "@/lib/types/database";
@@ -25,8 +26,8 @@ export function CategorySection({ category, items, businessId, businessType }: C
   const [isRenaming, setIsRenaming] = useState(false);
   const [isAddingItem, setIsAddingItem] = useState(false);
 
-  const renameWithId = category ? renameCategory.bind(null, category.id) : noopAction;
-  const [renameState, renameAction, renamePending] = useActionState(renameWithId, initialState);
+  const updateWithId = category ? updateCategory.bind(null, businessId, category.id) : noopAction;
+  const [renameState, renameAction, renamePending] = useActionState(updateWithId, initialState);
   const deleteWithId = category ? deleteCategory.bind(null, category.id) : undefined;
 
   return (
@@ -38,9 +39,16 @@ export function CategorySection({ category, items, businessId, businessType }: C
               await renameAction(formData);
               setIsRenaming(false);
             }}
-            className="flex items-center gap-2"
+            className="flex items-center gap-3"
           >
             <Input name="name" defaultValue={category.name} className="h-8 w-48" autoFocus />
+            <ImageUploadField
+              label="Görsel"
+              fieldName="image_file"
+              initialUrl={category.image_url}
+              aspect={1}
+              previewClassName="h-12 w-12 rounded-md object-cover"
+            />
             <Button type="submit" size="sm" disabled={renamePending}>
               Kaydet
             </Button>
@@ -50,7 +58,13 @@ export function CategorySection({ category, items, businessId, businessType }: C
             {renameState.error && <p className="text-xs text-destructive">{renameState.error}</p>}
           </form>
         ) : (
-          <h2 className="font-medium">{category ? category.name : "Kategorisiz"}</h2>
+          <div className="flex items-center gap-2">
+            {category?.image_url && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={category.image_url} alt="" className="h-8 w-8 rounded-md object-cover" />
+            )}
+            <h2 className="font-medium">{category ? category.name : "Kategorisiz"}</h2>
+          </div>
         )}
 
         {category && !isRenaming && (
