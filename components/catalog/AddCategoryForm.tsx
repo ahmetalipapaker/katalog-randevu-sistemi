@@ -13,9 +13,9 @@ export function AddCategoryForm({ businessId }: { businessId: string }) {
   const [state, formAction, pending] = useActionState(createWithBusiness, initialState);
 
   return (
-    <form action={formAction} className="flex items-start gap-3">
+    <form action={formAction} className="flex flex-wrap items-start gap-3">
       <div className="space-y-1">
-        <Input name="name" placeholder="Yeni kategori adı" required className="w-56" />
+        <Input name="name" placeholder="Yeni kategori adı" required className="w-full sm:w-56" />
         {state.error && <p className="text-xs text-destructive">{state.error}</p>}
       </div>
       <ImageUploadField
