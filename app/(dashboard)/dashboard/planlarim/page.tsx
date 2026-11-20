@@ -1,5 +1,8 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { getCurrentBusiness } from "@/lib/data/business";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { RedeemCodeForm } from "@/components/settings/RedeemCodeForm";
 import { cn } from "@/lib/utils";
@@ -66,6 +69,15 @@ export default async function PlanlarimPage() {
       </p>
 
       {business && <RedeemCodeForm businessId={business.id} />}
+
+      {business && (
+        <div className="rounded-lg border bg-muted/30 p-4">
+          <Link href="/dashboard/catalog" className={cn(buttonVariants(), "gap-1.5")}>
+            Devam Et
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

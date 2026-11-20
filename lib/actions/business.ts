@@ -89,7 +89,7 @@ export async function createBusiness(
   }
 
   revalidatePath("/dashboard", "layout");
-  redirect("/dashboard/catalog");
+  redirect("/dashboard/planlarim");
 }
 
 function trimmedOrNull(value: FormDataEntryValue | null): string | null {
