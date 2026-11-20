@@ -73,6 +73,21 @@ export default async function AnalyticsPage() {
 
         <Card>
           <CardHeader className="pb-2">
+            <CardTitle className="text-base">En Az Tercih Edilen Hizmetler</CardTitle>
+            <CardDescription>İlk 3</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-1 text-sm text-muted-foreground">
+            {stats.leastBookedItems.length === 0 && <p>Henüz yeterli veri yok.</p>}
+            {stats.leastBookedItems.map((i) => (
+              <p key={i.name}>
+                • {i.name} ({i.count})
+              </p>
+            ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
             <CardTitle className="text-base">Tekrar Gelen Müşteriler</CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">

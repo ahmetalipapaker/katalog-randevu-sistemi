@@ -5,6 +5,7 @@ export type BusinessAnalytics = {
   confirmedCount: number;
   cancelledCount: number;
   topCategories: { name: string; count: number }[];
+  leastBookedItems: { name: string; count: number }[];
   repeatCustomerCount: number;
   topTimeSlots: { hour: string; count: number }[];
 };
@@ -13,6 +14,7 @@ type AppointmentRow = {
   status: string;
   customer_phone: string;
   appointment_time: string;
+  service_id: string | null;
   services_or_items: { categories: { name: string } | null } | null;
 };
 
@@ -23,15 +25,19 @@ export async function getBusinessAnalytics(businessId: string): Promise<Business
   monthStart.setDate(1);
   const monthStartIso = monthStart.toISOString().slice(0, 10);
 
-  const { data } = await supabase
-    .from("appointments")
-    .select("status, customer_phone, appointment_time, services_or_items(categories(name))")
-    .eq("business_id", businessId)
-    .gte("appointment_date", monthStartIso);
+  const [{ data }, { data: items }] = await Promise.all([
+    supabase
+      .from("appointments")
+      .select("status, customer_phone, appointment_time, service_id, services_or_items(categories(name))")
+      .eq("business_id", businessId)
+      .gte("appointment_date", monthStartIso),
+    supabase.from("services_or_items").select("id, name").eq("business_id", businessId).eq("is_active", true),
+  ]);
 
   const appointments = (data ?? []) as unknown as AppointmentRow[];
 
   const categoryCounts = new Map<string, number>();
+  const itemCounts = new Map<string, number>();
   const phoneCounts = new Map<string, number>();
   const hourCounts = new Map<string, number>();
 
@@ -39,6 +45,9 @@ export async function getBusinessAnalytics(businessId: string): Promise<Business
     const categoryName = a.services_or_items?.categories?.name;
     if (categoryName) {
       categoryCounts.set(categoryName, (categoryCounts.get(categoryName) ?? 0) + 1);
+    }
+    if (a.service_id) {
+      itemCounts.set(a.service_id, (itemCounts.get(a.service_id) ?? 0) + 1);
     }
     phoneCounts.set(a.customer_phone, (phoneCounts.get(a.customer_phone) ?? 0) + 1);
     const hour = `${a.appointment_time.slice(0, 2)}:00`;
@@ -51,11 +60,20 @@ export async function getBusinessAnalytics(businessId: string): Promise<Business
       .slice(0, n)
       .map(([key, count]) => ({ key, count }));
 
+  // Starts from the full active catalog (not just appointments), so an
+  // item with zero bookings this month — the most actionable case — still
+  // shows up instead of silently being absent from the ranking.
+  const leastBookedItems = (items ?? [])
+    .map((item) => ({ name: item.name, count: itemCounts.get(item.id) ?? 0 }))
+    .sort((a, b) => a.count - b.count)
+    .slice(0, 3);
+
   return {
     totalThisMonth: appointments.length,
     confirmedCount: appointments.filter((a) => a.status === "confirmed").length,
     cancelledCount: appointments.filter((a) => a.status === "cancelled").length,
     topCategories: topN(categoryCounts, 3).map(({ key, count }) => ({ name: key, count })),
+    leastBookedItems,
     repeatCustomerCount: [...phoneCounts.values()].filter((c) => c > 1).length,
     topTimeSlots: topN(hourCounts, 3).map(({ key, count }) => ({ hour: key, count })),
   };
