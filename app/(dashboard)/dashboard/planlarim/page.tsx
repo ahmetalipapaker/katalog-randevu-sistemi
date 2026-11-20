@@ -72,7 +72,7 @@ export default async function PlanlarimPage() {
 
       {business && (
         <div className="rounded-lg border bg-muted/30 p-4">
-          <Link href="/dashboard/catalog" className={cn(buttonVariants(), "gap-1.5")}>
+          <Link href="/dashboard/kilavuz" className={cn(buttonVariants(), "gap-1.5")}>
             Devam Et
             <ArrowRight className="h-4 w-4" />
           </Link>
