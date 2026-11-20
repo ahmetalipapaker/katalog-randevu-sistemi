@@ -1,9 +1,15 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { Lock } from "lucide-react";
 import { getCurrentBusiness } from "@/lib/data/business";
 import { getBusinessAnalytics } from "@/lib/data/analytics";
 import { generateAnalyticsRecommendation } from "@/lib/ai/analytics-advisor";
+import { generateSocialContent } from "@/lib/ai/social-content-advisor";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader } from "@/components/dashboard/PageHeader";
+import { CopyButton } from "@/components/dashboard/CopyButton";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 export default async function AnalyticsPage() {
@@ -11,22 +17,26 @@ export default async function AnalyticsPage() {
   if (!business) redirect("/dashboard/kilavuz");
 
   const stats = await getBusinessAnalytics(business);
+  const isPro = business.plan === "pro";
 
   const supabase = await createClient();
   const { data: cached } = await supabase
     .from("business_insights")
-    .select("recommendation, generated_at")
+    .select("recommendation, social_content, generated_at")
     .eq("business_id", business.id)
     .maybeSingle();
 
   const today = new Date().toISOString().slice(0, 10);
   let recommendation = cached?.recommendation ?? null;
+  let socialContent = cached?.social_content ?? null;
 
   if (!cached || cached.generated_at.slice(0, 10) !== today) {
     recommendation = await generateAnalyticsRecommendation(business, stats);
+    socialContent = isPro ? await generateSocialContent(business, stats) : null;
     await supabase.from("business_insights").upsert({
       business_id: business.id,
       recommendation,
+      social_content: socialContent,
       generated_at: new Date().toISOString(),
     });
   }
@@ -43,6 +53,31 @@ export default async function AnalyticsPage() {
           <CardContent className="text-sm">{recommendation}</CardContent>
         </Card>
       )}
+
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">Paylaşıma Hazır İçerik</CardTitle>
+          <CardDescription>Instagram/WhatsApp durumuna kopyala-yapıştır</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          {isPro ? (
+            <>
+              <p>{socialContent}</p>
+              {socialContent && <CopyButton text={socialContent} />}
+            </>
+          ) : (
+            <div className="flex items-center justify-between gap-4 rounded-md border bg-muted/30 p-3">
+              <p className="flex items-center gap-2 text-muted-foreground">
+                <Lock className="h-4 w-4 shrink-0" />
+                Bu özellik Pro plana özel.
+              </p>
+              <Link href="/dashboard/planlarim" className={cn(buttonVariants({ size: "sm" }))}>
+                Pro'ya Geç
+              </Link>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Card>

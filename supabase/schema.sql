@@ -550,6 +550,7 @@ grant select, insert, update, delete on public.appointments to anon, authenticat
 create table public.business_insights (
   business_id    uuid primary key references public.businesses(id) on delete cascade,
   recommendation text not null,
+  social_content text, -- Pro-only; null for everyone else, see /dashboard/analiz
   generated_at   timestamptz not null default now()
 );
 

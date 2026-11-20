@@ -214,6 +214,7 @@ export type PromoCodeUpdate = Partial<Omit<PromoCodeInsert, "code">>;
 export type BusinessInsight = {
   business_id: string;
   recommendation: string;
+  social_content: string | null;
   generated_at: string;
 };
 
