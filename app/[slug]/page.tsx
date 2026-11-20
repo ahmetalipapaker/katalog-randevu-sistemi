@@ -108,13 +108,19 @@ export default async function PublicBusinessPage({
             Henüz {business.business_type === "barber" ? "hizmet" : "ürün"} eklenmemiş.
           </p>
         ) : categories.length === 0 ? (
-          <CategoryGroup category={null} items={uncategorized} businessType={business.business_type} />
+          <CategoryGroup
+            category={null}
+            items={uncategorized}
+            businessType={business.business_type}
+            businessId={business.id}
+          />
         ) : (
           <CategoryBrowser
             categories={categories}
             items={items}
             uncategorized={uncategorized}
             businessType={business.business_type}
+            businessId={business.id}
             accentColor={accentColor}
           />
         )}

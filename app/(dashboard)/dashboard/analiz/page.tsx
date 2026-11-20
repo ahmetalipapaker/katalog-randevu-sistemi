@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { getCurrentBusiness } from "@/lib/data/business";
-import { getBusinessAnalytics } from "@/lib/data/analytics";
+import { getBusinessAnalytics, getEngagementStats } from "@/lib/data/analytics";
 import { generateAnalyticsRecommendation } from "@/lib/ai/analytics-advisor";
 import { generateSocialContent } from "@/lib/ai/social-content-advisor";
 import { createClient } from "@/lib/supabase/server";
@@ -17,6 +17,7 @@ export default async function AnalyticsPage() {
   if (!business) redirect("/dashboard/kilavuz");
 
   const stats = await getBusinessAnalytics(business);
+  const engagement = await getEngagementStats(business);
   const isPro = business.plan === "pro";
 
   const supabase = await createClient();
@@ -31,8 +32,8 @@ export default async function AnalyticsPage() {
   let socialContent = cached?.social_content ?? null;
 
   if (!cached || cached.generated_at.slice(0, 10) !== today) {
-    recommendation = await generateAnalyticsRecommendation(business, stats);
-    socialContent = isPro ? await generateSocialContent(business, stats) : null;
+    recommendation = await generateAnalyticsRecommendation(business, stats, engagement);
+    socialContent = isPro ? await generateSocialContent(business, stats, engagement) : null;
     await supabase.from("business_insights").upsert({
       business_id: business.id,
       recommendation,
@@ -159,6 +160,78 @@ export default async function AnalyticsPage() {
             ))}
           </CardContent>
         </Card>
+      </div>
+
+      <div>
+        <h2 className="mb-3 text-sm font-medium text-muted-foreground">
+          Görüntülenme Raporu
+          <span className="ml-1 font-normal">
+            — müşteri sayfanda neye bakıldığı, rezervasyon şart değil
+          </span>
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">En Çok Bakılan Kategoriler</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1 text-sm text-muted-foreground">
+              {engagement.mostViewedCategories.every((c) => c.count === 0) && <p>Henüz yeterli veri yok.</p>}
+              {engagement.mostViewedCategories.map((c) => (
+                <p key={c.name}>
+                  • {c.name} ({c.count})
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">En Çok Bakılan Ürünler</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1 text-sm text-muted-foreground">
+              {engagement.mostViewedItems.every((i) => i.count === 0) && <p>Henüz yeterli veri yok.</p>}
+              {engagement.mostViewedItems.map((i) => (
+                <p key={i.name}>
+                  • {i.name} ({i.count})
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      <div>
+        <h2 className="mb-3 text-sm font-medium text-muted-foreground">Beğeni Raporu</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">Ürünlere Göre Beğeni</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-1 text-sm text-muted-foreground">
+              {engagement.itemReactions.length === 0 && <p>Henüz beğeni/beğenmeme yok.</p>}
+              {engagement.itemReactions.map((i) => (
+                <p key={i.name}>
+                  • {i.name}: 👍 {i.likes} · 👎 {i.dislikes}
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">Müşteri Yorumları</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm text-muted-foreground">
+              {engagement.recentComments.length === 0 && <p>Henüz yorum yok.</p>}
+              {engagement.recentComments.map((c, i) => (
+                <p key={i}>
+                  {c.reaction === "like" ? "👍" : "👎"} <span className="font-medium">{c.itemName}</span>:{" "}
+                  {c.comment}
+                </p>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { ItemCard } from "./ItemCard";
+import { logContentView } from "@/lib/actions/public-tracking";
 import type { BusinessType, Category, ServiceOrItem } from "@/lib/types/database";
 
 interface CategoryBrowserProps {
@@ -10,6 +11,7 @@ interface CategoryBrowserProps {
   items: ServiceOrItem[];
   uncategorized: ServiceOrItem[];
   businessType: BusinessType;
+  businessId: string;
   accentColor?: string;
 }
 
@@ -20,6 +22,7 @@ export function CategoryBrowser({
   items,
   uncategorized,
   businessType,
+  businessId,
   accentColor,
 }: CategoryBrowserProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -29,6 +32,12 @@ export function CategoryBrowser({
     ...(uncategorized.length > 0 ? [{ id: UNCATEGORIZED_ID, name: "Diğer", image_url: null }] : []),
   ];
 
+  function selectTile(tileId: string) {
+    setSelectedId(tileId);
+    const targetId = tileId === UNCATEGORIZED_ID ? null : tileId;
+    logContentView(businessId, "category", targetId).catch(() => {});
+  }
+
   if (selectedId === null) {
     return (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -36,7 +45,7 @@ export function CategoryBrowser({
           <button
             key={tile.id}
             type="button"
-            onClick={() => setSelectedId(tile.id)}
+            onClick={() => selectTile(tile.id)}
             className="overflow-hidden rounded-lg border text-left transition-shadow hover:shadow-md"
           >
             <div className="aspect-square w-full bg-muted">
@@ -79,7 +88,7 @@ export function CategoryBrowser({
           </p>
         )}
         {visibleItems.map((item) => (
-          <ItemCard key={item.id} item={item} businessType={businessType} />
+          <ItemCard key={item.id} item={item} businessType={businessType} businessId={businessId} />
         ))}
       </div>
     </div>

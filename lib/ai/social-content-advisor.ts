@@ -1,18 +1,36 @@
 import { GoogleGenAI } from "@google/genai";
 import type { Business } from "@/lib/types/database";
-import type { BusinessAnalytics } from "@/lib/data/analytics";
+import type { BusinessAnalytics, EngagementStats } from "@/lib/data/analytics";
 
-export async function generateSocialContent(business: Business, stats: BusinessAnalytics): Promise<string> {
+function pickHighlight(stats: BusinessAnalytics, engagement: EngagementStats): string {
+  const likedItem = engagement.itemReactions[0];
+  if (likedItem && likedItem.likes > 0) {
+    return `En çok beğenilen ürün: ${likedItem.name} (👍 ${likedItem.likes})`;
+  }
+
+  const viewedCategory = engagement.mostViewedCategories[0];
+  if (viewedCategory && viewedCategory.count > 0) {
+    return `Müşterilerin en çok baktığı kategori: ${viewedCategory.name} (${viewedCategory.count} tıklama)`;
+  }
+
+  if (stats.hasServiceData && stats.topCategories[0]) {
+    return `En çok tercih edilen kategori: ${stats.topCategories[0].name} (${stats.topCategories[0].count} randevu)`;
+  }
+
+  return `Bu ay toplam ${stats.totalThisMonth} rezervasyon alındı`;
+}
+
+export async function generateSocialContent(
+  business: Business,
+  stats: BusinessAnalytics,
+  engagement: EngagementStats
+): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return "Bu özellik şu anda yapılandırılmamış (GEMINI_API_KEY eksik).";
   }
 
-  const highlight = stats.hasServiceData
-    ? stats.topCategories[0]
-      ? `En çok tercih edilen kategori: ${stats.topCategories[0].name} (${stats.topCategories[0].count} randevu)`
-      : "Henüz öne çıkan bir kategori yok"
-    : `Bu ay toplam ${stats.totalThisMonth} rezervasyon alındı`;
+  const highlight = pickHighlight(stats, engagement);
 
   const prompt = `Sen "${business.name}" adlı işletmenin sosyal medya asistanısın. Aşağıdaki bilgiye bakarak İşletme sahibinin Instagram/WhatsApp durumuna direkt kopyalayıp yapıştırabileceği KISA bir paylaşım metni yaz.
 

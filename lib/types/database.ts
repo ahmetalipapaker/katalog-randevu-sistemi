@@ -218,6 +218,40 @@ export type BusinessInsight = {
   generated_at: string;
 };
 
+export type ContentViewTargetType = "category" | "item";
+
+export type ContentView = {
+  id: string;
+  business_id: string;
+  target_type: ContentViewTargetType;
+  target_id: string | null;
+  viewed_at: string;
+};
+
+export type ContentViewInsert = {
+  business_id: string;
+  target_type: ContentViewTargetType;
+  target_id?: string | null;
+};
+
+export type ReactionType = "like" | "dislike";
+
+export type ItemReaction = {
+  id: string;
+  business_id: string;
+  item_id: string;
+  reaction: ReactionType;
+  comment: string | null;
+  created_at: string;
+};
+
+export type ItemReactionInsert = {
+  business_id: string;
+  item_id: string;
+  reaction: ReactionType;
+  comment?: string | null;
+};
+
 export interface Database {
   public: {
     Tables: {
@@ -229,6 +263,8 @@ export interface Database {
       ai_usage: TableDefinition<AiUsage, AiUsage, Partial<AiUsage>>;
       promo_codes: TableDefinition<PromoCode, PromoCodeInsert, PromoCodeUpdate>;
       business_insights: TableDefinition<BusinessInsight, BusinessInsight, Partial<BusinessInsight>>;
+      content_views: TableDefinition<ContentView, ContentViewInsert, Partial<ContentViewInsert>>;
+      item_reactions: TableDefinition<ItemReaction, ItemReactionInsert, Partial<ItemReactionInsert>>;
     };
     Views: {
       appointment_availability: ViewDefinition<AppointmentAvailabilityRow>;

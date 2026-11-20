@@ -5,9 +5,10 @@ interface CategoryGroupProps {
   category: Category | null;
   items: ServiceOrItem[];
   businessType: BusinessType;
+  businessId: string;
 }
 
-export function CategoryGroup({ category, items, businessType }: CategoryGroupProps) {
+export function CategoryGroup({ category, items, businessType, businessId }: CategoryGroupProps) {
   if (items.length === 0) return null;
 
   return (
@@ -17,7 +18,7 @@ export function CategoryGroup({ category, items, businessType }: CategoryGroupPr
       </h2>
       <div className="space-y-3">
         {items.map((item) => (
-          <ItemCard key={item.id} item={item} businessType={businessType} />
+          <ItemCard key={item.id} item={item} businessType={businessType} businessId={businessId} />
         ))}
       </div>
     </section>

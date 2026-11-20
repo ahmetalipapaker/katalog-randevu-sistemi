@@ -573,6 +573,71 @@ create policy "Owners can manage their own insights"
 
 grant select, insert, update on public.business_insights to authenticated;
 
+-- -------------------------------------------------------------------------
+-- Passive browsing signal: a category tile or an item's photo was tapped
+-- on the public page. No auth — anyone can log one for a real business,
+-- but only the owner can read their own business's rows. Never shown to
+-- other customers, only surfaced to the owner in /dashboard/analiz.
+-- -------------------------------------------------------------------------
+create table public.content_views (
+  id          uuid primary key default gen_random_uuid(),
+  business_id uuid not null references public.businesses(id) on delete cascade,
+  target_type text not null check (target_type in ('category', 'item')),
+  target_id   uuid, -- categories.id or services_or_items.id; null = "Diğer"/uncategorized
+  viewed_at   timestamptz not null default now()
+);
+
+create index content_views_business_idx on public.content_views (business_id, target_type, target_id);
+
+alter table public.content_views enable row level security;
+
+create policy "Anyone can log a content view"
+  on public.content_views for insert
+  with check (exists (select 1 from public.businesses b where b.id = content_views.business_id));
+
+create policy "Owners can view their own content views"
+  on public.content_views for select
+  using (
+    exists (
+      select 1 from public.businesses b
+      where b.id = content_views.business_id and b.owner_id = auth.uid()
+    )
+  );
+
+grant select, insert on public.content_views to anon, authenticated;
+
+-- -------------------------------------------------------------------------
+-- Explicit like/dislike + optional comment on one item. Same
+-- anonymous-insert / owner-only-read shape as content_views above.
+-- -------------------------------------------------------------------------
+create table public.item_reactions (
+  id          uuid primary key default gen_random_uuid(),
+  business_id uuid not null references public.businesses(id) on delete cascade,
+  item_id     uuid not null references public.services_or_items(id) on delete cascade,
+  reaction    text not null check (reaction in ('like', 'dislike')),
+  comment     text,
+  created_at  timestamptz not null default now()
+);
+
+create index item_reactions_business_idx on public.item_reactions (business_id);
+
+alter table public.item_reactions enable row level security;
+
+create policy "Anyone can react to an item"
+  on public.item_reactions for insert
+  with check (exists (select 1 from public.businesses b where b.id = item_reactions.business_id));
+
+create policy "Owners can view their own item reactions"
+  on public.item_reactions for select
+  using (
+    exists (
+      select 1 from public.businesses b
+      where b.id = item_reactions.business_id and b.owner_id = auth.uid()
+    )
+  );
+
+grant select, insert on public.item_reactions to anon, authenticated;
+
 -- =========================================================================
 -- 5. Storage: business-media bucket (logo + cover image uploads)
 -- =========================================================================
