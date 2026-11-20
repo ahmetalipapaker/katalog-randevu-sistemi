@@ -59,6 +59,20 @@ export default async function PlanlarimPage() {
                   <p key={f}>• {f}</p>
                 ))}
               </CardContent>
+              {!isCurrent && (
+                <CardContent className="pt-0">
+                  <details className="group">
+                    <summary
+                      className={cn(buttonVariants({ variant: "outline", size: "sm" }), "w-full cursor-pointer")}
+                    >
+                      Seç
+                    </summary>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Ödeme sistemi yakında — şimdilik bu planı seçmek için bizimle doğrudan iletişime geç.
+                    </p>
+                  </details>
+                </CardContent>
+              )}
             </Card>
           );
         })}
