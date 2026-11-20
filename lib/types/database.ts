@@ -208,6 +208,12 @@ export type PromoCodeInsert = {
 };
 export type PromoCodeUpdate = Partial<Omit<PromoCodeInsert, "code">>;
 
+export type BusinessInsight = {
+  business_id: string;
+  recommendation: string;
+  generated_at: string;
+};
+
 export interface Database {
   public: {
     Tables: {
@@ -218,6 +224,7 @@ export interface Database {
       appointments: TableDefinition<Appointment, AppointmentInsert, AppointmentUpdate>;
       ai_usage: TableDefinition<AiUsage, AiUsage, Partial<AiUsage>>;
       promo_codes: TableDefinition<PromoCode, PromoCodeInsert, PromoCodeUpdate>;
+      business_insights: TableDefinition<BusinessInsight, BusinessInsight, Partial<BusinessInsight>>;
     };
     Views: {
       appointment_availability: ViewDefinition<AppointmentAvailabilityRow>;

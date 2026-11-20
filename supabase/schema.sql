@@ -541,6 +541,36 @@ grant select, insert, update, delete on public.categories to anon, authenticated
 grant select, insert, update, delete on public.services_or_items to anon, authenticated;
 grant select, insert, update, delete on public.appointments to anon, authenticated;
 
+-- -------------------------------------------------------------------------
+-- AI tavsiyesi cache: generated at most once per calendar day per business
+-- (see lib/data/analytics.ts + the /dashboard/analiz page), so repeated
+-- page visits don't each trigger a fresh Gemini call.
+-- -------------------------------------------------------------------------
+create table public.business_insights (
+  business_id    uuid primary key references public.businesses(id) on delete cascade,
+  recommendation text not null,
+  generated_at   timestamptz not null default now()
+);
+
+alter table public.business_insights enable row level security;
+
+create policy "Owners can manage their own insights"
+  on public.business_insights for all
+  using (
+    exists (
+      select 1 from public.businesses b
+      where b.id = business_insights.business_id and b.owner_id = auth.uid()
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.businesses b
+      where b.id = business_insights.business_id and b.owner_id = auth.uid()
+    )
+  );
+
+grant select, insert, update on public.business_insights to authenticated;
+
 -- =========================================================================
 -- 5. Storage: business-media bucket (logo + cover image uploads)
 -- =========================================================================

@@ -12,6 +12,7 @@ import {
   Sparkles,
   Compass,
   CreditCard,
+  BarChart3,
   Menu,
   X,
 } from "lucide-react";
@@ -29,6 +30,7 @@ const staffLink = { href: "/dashboard/staff", label: "Çalışanlar", icon: User
 
 const trailingLinks = [
   { href: "/dashboard/appointments", label: "Randevular", icon: CalendarDays },
+  { href: "/dashboard/analiz", label: "Analiz", icon: BarChart3 },
   { href: "/dashboard/settings", label: "Ayarlar", icon: Settings },
   { href: "/dashboard/planlarim", label: "Planlarım", icon: CreditCard },
 ];
