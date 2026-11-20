@@ -25,7 +25,7 @@ const PLANS = [
     id: "pro" as const,
     title: "Pro",
     price: "1000 TL/ay",
-    features: ["AI Asistan: günde 100 mesaj", "Müşteri AI önerisi (yakında)"],
+    features: ["AI Asistan: günde 100 mesaj", "Müşteri sayfasında AI önerisi"],
   },
 ];
 
