@@ -35,6 +35,7 @@ export type Business = {
   plan: BusinessPlan;
   trial_ends_at: string;
   customer_ai_enabled: boolean;
+  is_test_account: boolean;
   created_at: string;
 };
 

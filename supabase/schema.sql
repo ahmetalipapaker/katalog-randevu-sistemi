@@ -37,6 +37,7 @@ create table public.businesses (
   plan             text not null default 'deneme' check (plan in ('deneme', 'temel', 'pro')), -- set manually until billing is wired up
   trial_ends_at    timestamptz not null default (now() + interval '7 days'),
   customer_ai_enabled boolean not null default false, -- owner opt-in; updateBusiness() rejects turning this on outside the pro plan
+  is_test_account  boolean not null default false, -- set by redeem_promo_code() on an 'admin' code redemption; exempts this business from trial expiry
   created_at       timestamptz not null default now()
 );
 
@@ -512,7 +513,12 @@ begin
     update public.promo_codes set used_count = used_count + 1 where id = v_promo.id;
   end if;
 
-  update public.businesses set plan = v_promo.grants_plan where id = p_business_id;
+  -- An 'admin' code marks the business as a test account permanently, so
+  -- it never gets trial-expiry-blocked regardless of which plan an admin
+  -- code later switches it to (including back to 'deneme' for testing).
+  update public.businesses
+  set plan = v_promo.grants_plan, is_test_account = (is_test_account or v_promo.type = 'admin')
+  where id = p_business_id;
 
   return v_promo.grants_plan;
 end;

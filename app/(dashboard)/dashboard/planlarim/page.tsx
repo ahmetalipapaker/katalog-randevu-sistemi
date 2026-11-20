@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { getCurrentBusiness } from "@/lib/data/business";
+import { isTrialExpired } from "@/lib/trial";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/dashboard/PageHeader";
@@ -30,6 +31,7 @@ const PLANS = [
 
 export default async function PlanlarimPage() {
   const business = await getCurrentBusiness();
+  const expired = business ? isTrialExpired(business) : false;
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -37,6 +39,13 @@ export default async function PlanlarimPage() {
         title="Planlarım"
         description="Mevcut planını gör, dilersen bir kod kullanarak plan değiştir."
       />
+
+      {expired && (
+        <p className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          7 günlük deneme süren doldu. Panele devam edebilmek için bir plan yükseltmen (ya da bir kod kullanman)
+          gerekiyor.
+        </p>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-3">
         {PLANS.map((p) => {
@@ -84,7 +93,7 @@ export default async function PlanlarimPage() {
 
       {business && <RedeemCodeForm businessId={business.id} />}
 
-      {business && (
+      {business && !expired && (
         <div className="rounded-lg border bg-muted/30 p-4">
           <Link href="/dashboard/kilavuz" className={cn(buttonVariants(), "gap-1.5")}>
             Devam Et
