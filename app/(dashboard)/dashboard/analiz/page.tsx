@@ -10,7 +10,7 @@ export default async function AnalyticsPage() {
   const business = await getCurrentBusiness();
   if (!business) redirect("/dashboard/kilavuz");
 
-  const stats = await getBusinessAnalytics(business.id);
+  const stats = await getBusinessAnalytics(business);
 
   const supabase = await createClient();
   const { data: cached } = await supabase
@@ -56,35 +56,50 @@ export default async function AnalyticsPage() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">En Çok Tercih Edilen Kategoriler</CardTitle>
-            <CardDescription>İlk 3</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-1 text-sm text-muted-foreground">
-            {stats.topCategories.length === 0 && <p>Henüz yeterli veri yok.</p>}
-            {stats.topCategories.map((c) => (
-              <p key={c.name}>
-                • {c.name} ({c.count})
-              </p>
-            ))}
-          </CardContent>
-        </Card>
+        {stats.hasServiceData ? (
+          <>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">En Çok Tercih Edilen Kategoriler</CardTitle>
+                <CardDescription>İlk 3</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-1 text-sm text-muted-foreground">
+                {stats.topCategories.length === 0 && <p>Henüz yeterli veri yok.</p>}
+                {stats.topCategories.map((c) => (
+                  <p key={c.name}>
+                    • {c.name} ({c.count})
+                  </p>
+                ))}
+              </CardContent>
+            </Card>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">En Az Tercih Edilen Hizmetler</CardTitle>
-            <CardDescription>İlk 3</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-1 text-sm text-muted-foreground">
-            {stats.leastBookedItems.length === 0 && <p>Henüz yeterli veri yok.</p>}
-            {stats.leastBookedItems.map((i) => (
-              <p key={i.name}>
-                • {i.name} ({i.count})
-              </p>
-            ))}
-          </CardContent>
-        </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base">En Az Tercih Edilen Hizmetler</CardTitle>
+                <CardDescription>İlk 3</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-1 text-sm text-muted-foreground">
+                {stats.leastBookedItems.length === 0 && <p>Henüz yeterli veri yok.</p>}
+                {stats.leastBookedItems.map((i) => (
+                  <p key={i.name}>
+                    • {i.name} ({i.count})
+                  </p>
+                ))}
+              </CardContent>
+            </Card>
+          </>
+        ) : (
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">Ürün/Hizmet Bazlı Analiz</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm text-muted-foreground">
+              Masa ayırtmada müşteriden hangi ürünü istediği sorulmuyor, sadece tarih/saat alınıyor — bu yüzden
+              "en çok/en az tercih edilen" bu işletme tipinde hesaplanamıyor. Bu analiz şu an sadece randevu bazlı
+              (hizmet + personel) işletmelerde kullanılabilir.
+            </CardContent>
+          </Card>
+        )}
 
         <Card>
           <CardHeader className="pb-2">
