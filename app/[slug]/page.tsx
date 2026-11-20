@@ -10,6 +10,7 @@ import { getCatalogLabel } from "@/lib/business-categories";
 import { CategoryGroup } from "./CategoryGroup";
 import { CategoryBrowser } from "./CategoryBrowser";
 import { BookingButton } from "./BookingButton";
+import { CustomerAssistantWidget } from "./CustomerAssistantWidget";
 
 function whatsappHref(number: string) {
   const digitsOnly = number.replace(/[^0-9]/g, "");
@@ -127,6 +128,14 @@ export default async function PublicBusinessPage({
       </main>
 
       <BookingButton business={business} items={items} staff={staff} />
+
+      {business.customer_ai_enabled && business.plan === "pro" && (
+        <CustomerAssistantWidget
+          businessId={business.id}
+          catalogLabel={getCatalogLabel(business)}
+          accentColor={accentColor}
+        />
+      )}
     </div>
   );
 }

@@ -185,6 +185,8 @@ export type AiUsage = {
   message_count: number;
 };
 
+export type CustomerAiUsage = AiUsage;
+
 export type PromoCodeType = "admin" | "promo";
 
 export type PromoCode = {
@@ -265,6 +267,7 @@ export interface Database {
       business_insights: TableDefinition<BusinessInsight, BusinessInsight, Partial<BusinessInsight>>;
       content_views: TableDefinition<ContentView, ContentViewInsert, Partial<ContentViewInsert>>;
       item_reactions: TableDefinition<ItemReaction, ItemReactionInsert, Partial<ItemReactionInsert>>;
+      customer_ai_usage: TableDefinition<CustomerAiUsage, CustomerAiUsage, Partial<CustomerAiUsage>>;
     };
     Views: {
       appointment_availability: ViewDefinition<AppointmentAvailabilityRow>;
@@ -281,6 +284,10 @@ export interface Database {
       redeem_promo_code: {
         Args: { p_business_id: string; p_code: string };
         Returns: string;
+      };
+      increment_customer_ai_usage: {
+        Args: { p_business_id: string; p_daily_limit: number };
+        Returns: boolean;
       };
     };
     Enums: Record<string, never>;

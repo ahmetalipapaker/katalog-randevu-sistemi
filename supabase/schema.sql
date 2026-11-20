@@ -435,6 +435,53 @@ $$;
 grant execute on function public.increment_ai_usage(uuid, int) to authenticated;
 
 -- -------------------------------------------------------------------------
+-- Customer-facing AI assistant: a separate daily quota pool from the
+-- owner's own ai_usage above, since the two have different call volumes
+-- and gating (this one is Pro-plan-only, fixed cap regardless of plan).
+-- Called by anonymous customers, so there's no owner_id/auth.uid() to
+-- check — the function instead verifies the business itself has this
+-- feature turned on before it will count anything against its quota.
+-- -------------------------------------------------------------------------
+create table public.customer_ai_usage (
+  business_id   uuid not null references public.businesses(id) on delete cascade,
+  usage_date    date not null default current_date,
+  message_count int not null default 0,
+  primary key (business_id, usage_date)
+);
+
+alter table public.customer_ai_usage enable row level security;
+
+create or replace function public.increment_customer_ai_usage(p_business_id uuid, p_daily_limit int)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  current_count int;
+  v_enabled boolean;
+  v_plan text;
+begin
+  select customer_ai_enabled, plan into v_enabled, v_plan
+  from public.businesses where id = p_business_id;
+
+  if v_enabled is not true or v_plan <> 'pro' then
+    raise exception 'Bu özellik bu işletme için aktif değil.';
+  end if;
+
+  insert into public.customer_ai_usage (business_id, usage_date, message_count)
+  values (p_business_id, current_date, 1)
+  on conflict (business_id, usage_date)
+  do update set message_count = customer_ai_usage.message_count + 1
+  returning message_count into current_count;
+
+  return current_count <= p_daily_limit;
+end;
+$$;
+
+grant execute on function public.increment_customer_ai_usage(uuid, int) to anon, authenticated;
+
+-- -------------------------------------------------------------------------
 -- Redeemable codes: grant a plan when redeemed. Two uses of the same
 -- mechanism — 'admin' codes are the owner's own test codes (unlimited,
 -- reusable, switch a business between plans for QA without touching SQL),
