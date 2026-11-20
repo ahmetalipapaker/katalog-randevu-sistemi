@@ -33,7 +33,13 @@ const trailingLinks = [
   { href: "/dashboard/planlarim", label: "Planlarım", icon: CreditCard },
 ];
 
-export function Sidebar({ businessType }: { businessType: BusinessType | null }) {
+export function Sidebar({
+  businessType,
+  newAppointmentsCount = 0,
+}: {
+  businessType: BusinessType | null;
+  newAppointmentsCount?: number;
+}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const links = [...baseLinks, ...(businessType === "barber" ? [staffLink] : []), ...trailingLinks];
@@ -55,6 +61,11 @@ export function Sidebar({ businessType }: { businessType: BusinessType | null })
         >
           <Icon className="h-4 w-4" />
           {label}
+          {href === "/dashboard/appointments" && newAppointmentsCount > 0 && (
+            <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground">
+              {newAppointmentsCount > 9 ? "9+" : newAppointmentsCount}
+            </span>
+          )}
         </Link>
       );
     });

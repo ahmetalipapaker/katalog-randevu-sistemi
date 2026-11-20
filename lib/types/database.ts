@@ -36,6 +36,7 @@ export type Business = {
   trial_ends_at: string;
   customer_ai_enabled: boolean;
   is_test_account: boolean;
+  appointments_last_viewed_at: string | null;
   created_at: string;
 };
 
@@ -113,6 +114,7 @@ export type BusinessInsert = {
   booking_cta_label?: string | null;
   business_type: BusinessType;
   customer_ai_enabled?: boolean;
+  appointments_last_viewed_at?: string | null;
 };
 export type BusinessUpdate = Partial<Omit<BusinessInsert, "owner_id" | "slug">>;
 
