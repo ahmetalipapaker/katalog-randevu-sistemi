@@ -3,7 +3,6 @@ import Link from "next/link";
 import { format, addDays, parseISO } from "date-fns";
 import { getCurrentBusiness } from "@/lib/data/business";
 import { getAppointmentsForDate } from "@/lib/data/appointments";
-import { createClient } from "@/lib/supabase/server";
 import { DatePicker } from "@/components/appointments/DatePicker";
 import { AppointmentRow } from "@/components/appointments/AppointmentRow";
 import { buttonVariants } from "@/components/ui/button";
@@ -31,15 +30,6 @@ export default async function AppointmentsPage({
   const appointments = await getAppointmentsForDate(business.id, selectedDate);
   const active = appointments.filter((a) => a.status !== "cancelled");
   const cancelled = appointments.filter((a) => a.status === "cancelled");
-
-  // Marks "no unseen appointments" for the Sidebar badge. A plain write from
-  // a Server Component is unusual, but this one is idempotent and has no
-  // user-facing feedback to wire up, so a Server Action would be overkill.
-  const supabase = await createClient();
-  await supabase
-    .from("businesses")
-    .update({ appointments_last_viewed_at: new Date().toISOString() })
-    .eq("id", business.id);
 
   return (
     <div className="space-y-6">

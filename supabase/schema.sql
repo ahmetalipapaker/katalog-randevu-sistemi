@@ -38,7 +38,6 @@ create table public.businesses (
   trial_ends_at    timestamptz not null default (now() + interval '7 days'),
   customer_ai_enabled boolean not null default false, -- owner opt-in; updateBusiness() rejects turning this on outside the pro plan
   is_test_account  boolean not null default false, -- set by redeem_promo_code() on an 'admin' code redemption; exempts this business from trial expiry
-  appointments_last_viewed_at timestamptz, -- updated when the owner opens Randevular; null = never opened, so everything is "new"
   created_at       timestamptz not null default now()
 );
 

@@ -16,15 +16,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   let newAppointmentsCount = 0;
   if (business) {
-    let query = supabase
+    const { count } = await supabase
       .from("appointments")
       .select("*", { count: "exact", head: true })
       .eq("business_id", business.id)
-      .neq("status", "cancelled");
-    if (business.appointments_last_viewed_at) {
-      query = query.gt("created_at", business.appointments_last_viewed_at);
-    }
-    const { count } = await query;
+      .eq("status", "pending");
     newAppointmentsCount = count ?? 0;
   }
 
