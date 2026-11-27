@@ -101,8 +101,8 @@ export function EditBusinessForm({ business }: { business: Business }) {
                 <option value="barber">Hizmet Kataloğu + Personel Bazlı Randevu Sistemi</option>
               </select>
               <p className="text-xs text-muted-foreground">
-                Bu, randevu/çakışma mantığını belirler. Müşteriye görünen ismi aşağıdaki "Kategori" ve metin
-                alanlarından özelleştirebilirsin (örn. "Diş Kliniği" olarak göster).
+                Bu, randevu/çakışma mantığını belirler. Müşteriye görünen ismi aşağıdaki &quot;Kategori&quot; ve metin
+                alanlarından özelleştirebilirsin (örn. &quot;Diş Kliniği&quot; olarak göster).
               </p>
             </div>
 

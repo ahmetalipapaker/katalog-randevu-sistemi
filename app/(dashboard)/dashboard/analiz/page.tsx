@@ -73,7 +73,7 @@ export default async function AnalyticsPage() {
                 Bu özellik Pro plana özel.
               </p>
               <Link href="/dashboard/planlarim" className={cn(buttonVariants({ size: "sm" }))}>
-                Pro'ya Geç
+                Pro&apos;ya Geç
               </Link>
             </div>
           )}
@@ -131,7 +131,7 @@ export default async function AnalyticsPage() {
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
               Masa ayırtmada müşteriden hangi ürünü istediği sorulmuyor, sadece tarih/saat alınıyor — bu yüzden
-              "en çok/en az tercih edilen" bu işletme tipinde hesaplanamıyor. Bu analiz şu an sadece randevu bazlı
+              &quot;en çok/en az tercih edilen&quot; bu işletme tipinde hesaplanamıyor. Bu analiz şu an sadece randevu bazlı
               (hizmet + personel) işletmelerde kullanılabilir.
             </CardContent>
           </Card>

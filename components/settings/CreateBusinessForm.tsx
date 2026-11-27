@@ -45,7 +45,7 @@ export function CreateBusinessForm() {
             </select>
             <p className="text-xs text-muted-foreground">
               Bu seçim, randevu mu yoksa masa/yer rezervasyonu mu alacağınızı ve ekrandaki yazıları belirler —
-              sonradan Ayarlar'dan ince ayar yapabilirsiniz.
+              sonradan Ayarlar&apos;dan ince ayar yapabilirsiniz.
             </p>
           </div>
           {state.error && <p className="text-sm text-destructive">{state.error}</p>}
