@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { getButtonRadiusClass } from "@/lib/business-presentation";
+import { getBrandStyle, getButtonRadiusClass } from "@/lib/business-presentation";
 import { getAvailableSlots, createBooking, type BookingActionState } from "@/lib/actions/public-booking";
 import type { Business, ServiceOrItem, Staff } from "@/lib/types/database";
 
@@ -27,6 +27,8 @@ const initialState: BookingActionState = { error: null };
 export function AppointmentModal({ business, items, staff, open, onOpenChange }: AppointmentModalProps) {
   const isBarber = business.business_type === "barber";
   const hasStaff = staff.length > 0;
+  // Dialogs portal to <body>, outside the page wrapper that sets the brand variables.
+  const brandStyle = getBrandStyle(business.theme_color);
 
   const [serviceId, setServiceId] = useState<string>(items[0]?.id ?? "");
   const [staffId, setStaffId] = useState<string>(staff[0]?.id ?? "");
@@ -96,7 +98,7 @@ export function AppointmentModal({ business, items, staff, open, onOpenChange }:
     const cancelUrl = typeof window !== "undefined" ? `${window.location.origin}/randevu/${confirmedAppointmentId}` : "";
     return (
       <Dialog open={open} onOpenChange={handleClose}>
-        <DialogContent>
+        <DialogContent style={brandStyle}>
           <DialogHeader>
             <DialogTitle>{isBarber ? "Randevunuz Alındı" : "Rezervasyonunuz Alındı"}</DialogTitle>
             <DialogDescription>
@@ -122,7 +124,7 @@ export function AppointmentModal({ business, items, staff, open, onOpenChange }:
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent>
+      <DialogContent style={brandStyle}>
         <DialogHeader>
           <DialogTitle>{isBarber ? "Randevu Al" : "Masa Ayırt"}</DialogTitle>
           <DialogDescription>
@@ -235,7 +237,6 @@ export function AppointmentModal({ business, items, staff, open, onOpenChange }:
           <Button
             type="submit"
             className={cn("w-full", getButtonRadiusClass(business.button_style))}
-            style={business.theme_color ? { backgroundColor: business.theme_color } : undefined}
             disabled={!selectedSlot || isSubmitting}
           >
             {isSubmitting ? "Gönderiliyor..." : isBarber ? "Randevuyu Onayla" : "Rezervasyonu Tamamla"}

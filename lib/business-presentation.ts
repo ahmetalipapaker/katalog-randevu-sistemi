@@ -1,4 +1,41 @@
+import type { CSSProperties } from "react";
 import type { ButtonStyle, SectionConfig, SectionId } from "@/lib/types/database";
+
+// Maps a business's hex theme color onto the shadcn CSS variables, so the
+// stock `bg-primary`, `hover:bg-primary/90` and `ring-ring` classes follow the
+// brand. Inline backgroundColor can't do this: it overrides hover classes.
+export function getBrandStyle(themeColor: string | null | undefined): CSSProperties | undefined {
+  const match = themeColor?.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  if (!match) return undefined;
+
+  const [r, g, b] = match.slice(1).map((h) => parseInt(h, 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  let h = 0;
+  let s = 0;
+  if (d !== 0) {
+    s = d / (1 - Math.abs(2 * l - 1));
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h = Math.round(h * 60);
+    if (h < 0) h += 360;
+  }
+  const hsl = `${h} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
+
+  const toLinear = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const luminance = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  // White text unless it drops below 3:1 contrast (light/pastel brand colors).
+  const foreground = 1.05 / (luminance + 0.05) < 3 ? "0 0% 9%" : "0 0% 98%";
+
+  return {
+    "--primary": hsl,
+    "--ring": hsl,
+    "--primary-foreground": foreground,
+  } as CSSProperties;
+}
 
 export const BUTTON_STYLE_OPTIONS: { value: ButtonStyle; label: string; radiusClass: string }[] = [
   { value: "rounded", label: "Köşeli", radiusClass: "rounded-md" },

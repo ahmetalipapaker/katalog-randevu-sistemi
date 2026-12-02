@@ -5,7 +5,7 @@ import { Instagram, MessageCircle } from "lucide-react";
 import { getBusinessBySlug, getPublicCatalog, getPublicStaff } from "@/lib/data/public";
 import { cn } from "@/lib/utils";
 import { getFontOption } from "@/lib/fonts";
-import { getSectionConfig } from "@/lib/business-presentation";
+import { getBrandStyle, getSectionConfig } from "@/lib/business-presentation";
 import { getCatalogLabel } from "@/lib/business-categories";
 import { CategoryGroup } from "./CategoryGroup";
 import { CategoryBrowser } from "./CategoryBrowser";
@@ -71,6 +71,7 @@ export default async function PublicBusinessPage({
     <div
       className={cn("mx-auto min-h-screen max-w-lg pb-28", fontOption?.className)}
       style={{
+        ...getBrandStyle(business.theme_color),
         ...(fontOption ? { fontFamily: fontOption.cssVar } : undefined),
         ...(business.background_color ? { backgroundColor: business.background_color } : undefined),
       }}
