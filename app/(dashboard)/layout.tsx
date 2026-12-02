@@ -37,8 +37,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div
-      className="panel-shell flex min-h-screen flex-col lg:flex-row"
-      style={getBrandStyle(business?.theme_color)}
+      className="panel-shell flex min-h-screen flex-col bg-background lg:flex-row"
+      style={getBrandStyle(business?.theme_color, { canvas: true })}
     >
       <Sidebar
         businessType={business?.business_type ?? null}

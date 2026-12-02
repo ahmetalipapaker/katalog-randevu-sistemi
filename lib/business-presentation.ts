@@ -4,9 +4,16 @@ import type { ButtonStyle, SectionConfig, SectionId } from "@/lib/types/database
 // Maps a business's hex theme color onto the shadcn CSS variables, so the
 // stock `bg-primary`, `hover:bg-primary/90` and `ring-ring` classes follow the
 // brand. Inline backgroundColor can't do this: it overrides hover classes.
-export function getBrandStyle(themeColor: string | null | undefined): CSSProperties | undefined {
+// `canvas` also tints the page background and borders with the brand hue — for
+// the business panel only; the public page's backdrop is the business's own choice.
+export function getBrandStyle(
+  themeColor: string | null | undefined,
+  { canvas = false }: { canvas?: boolean } = {}
+): CSSProperties | undefined {
   const match = themeColor?.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
-  if (!match) return undefined;
+  if (!match) {
+    return canvas ? ({ "--background": "348 18% 95%", "--border": "348 12% 87%" } as CSSProperties) : undefined;
+  }
 
   const [r, g, b] = match.slice(1).map((h) => parseInt(h, 16) / 255);
   const max = Math.max(r, g, b);
@@ -38,6 +45,10 @@ export function getBrandStyle(themeColor: string | null | undefined): CSSPropert
     "--primary-foreground": foreground,
     "--accent": `${h} ${Math.min(sPct, 70)}% 94%`,
     "--accent-foreground": `${h} ${sPct}% ${Math.min(lPct, 28)}%`,
+    ...(canvas && {
+      "--background": `${h} ${Math.min(sPct, 28)}% 95%`,
+      "--border": `${h} ${Math.min(sPct, 18)}% 87%`,
+    }),
   } as CSSProperties;
 }
 
