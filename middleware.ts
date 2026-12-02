@@ -1,12 +1,14 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isTrialExpired } from "@/lib/trial";
 
-// Refreshes the Supabase auth session on every request so Server
-// Components always see a valid (non-expired) session. Also blocks a
-// business whose Deneme trial has run out from every dashboard page
-// except /dashboard/planlarim, where they can upgrade or use a code.
+// Refreshes the Supabase auth session on every dashboard request so
+// Server Components always see a valid (non-expired) session. Also
+// forwards the current path as a header — the dashboard layout reads
+// it to apply the Deneme-trial-expiry redirect itself, reusing the
+// business row it already fetches instead of this middleware querying
+// it a second time.
 export async function middleware(request: NextRequest) {
+  request.headers.set("x-pathname", request.nextUrl.pathname);
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -28,22 +30,7 @@ export async function middleware(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { pathname } = request.nextUrl;
-  if (user && pathname !== "/dashboard/planlarim") {
-    const { data: business } = await supabase
-      .from("businesses")
-      .select("plan, trial_ends_at, is_test_account")
-      .eq("owner_id", user.id)
-      .maybeSingle();
-
-    if (business && isTrialExpired(business)) {
-      return NextResponse.redirect(new URL("/dashboard/planlarim", request.url));
-    }
-  }
+  await supabase.auth.getUser();
 
   return response;
 }

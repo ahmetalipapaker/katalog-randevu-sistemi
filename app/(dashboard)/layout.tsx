@@ -1,12 +1,13 @@
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentBusiness } from "@/lib/data/business";
+import { getCurrentBusiness, getCurrentUser } from "@/lib/data/business";
+import { isTrialExpired } from "@/lib/trial";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { SignOutButton } from "@/components/dashboard/SignOutButton";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
 
   if (!user) {
     redirect("/login");
@@ -14,6 +15,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const business = await getCurrentBusiness();
 
+  const pathname = (await headers()).get("x-pathname");
+  if (business && pathname !== "/dashboard/planlarim" && isTrialExpired(business)) {
+    redirect("/dashboard/planlarim");
+  }
+
+  const supabase = await createClient();
   let newAppointmentsCount = 0;
   if (business) {
     const { count } = await supabase
