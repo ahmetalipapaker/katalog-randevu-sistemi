@@ -54,7 +54,7 @@ export function CustomerAssistantWidget({
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Yapay zeka asistanına sor"
-        className="fixed bottom-24 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full shadow-lg"
+        className="fixed bottom-24 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         style={{ backgroundColor: accentColor ?? "#18181b" }}
       >
         <Sparkles className="h-5 w-5 text-white" />
@@ -65,7 +65,12 @@ export function CustomerAssistantWidget({
           <div className="flex h-[75vh] w-full max-w-md flex-col rounded-t-xl bg-background shadow-xl sm:h-[70vh] sm:rounded-xl">
             <div className="flex items-center justify-between border-b p-3">
               <p className="text-sm font-medium">Sorularını buraya yazabilirsin</p>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Kapat">
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Kapat"
+                className="rounded-md p-1 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
                 <X className="h-5 w-5 text-muted-foreground" />
               </button>
             </div>
@@ -116,7 +121,7 @@ export function CustomerAssistantWidget({
                 onClick={handleSend}
                 disabled={isPending || !input.trim()}
                 aria-label="Gönder"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white disabled:opacity-50"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-white transition-opacity hover:opacity-90 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 style={{ backgroundColor: accentColor ?? "#18181b" }}
               >
                 <Send className="h-4 w-4" />

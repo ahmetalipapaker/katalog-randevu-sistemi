@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ImageOff } from "lucide-react";
 import { ItemCard } from "./ItemCard";
 import { logContentView } from "@/lib/actions/public-tracking";
 import type { BusinessType, Category, ServiceOrItem } from "@/lib/types/database";
@@ -46,15 +46,15 @@ export function CategoryBrowser({
             key={tile.id}
             type="button"
             onClick={() => selectTile(tile.id)}
-            className="overflow-hidden rounded-lg border text-left transition-shadow hover:shadow-md"
+            className="overflow-hidden rounded-lg border text-left shadow-sm transition-all hover:shadow-md active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <div className="aspect-square w-full bg-muted">
               {tile.image_url ? (
                 // eslint-disable-next-line @next/next/no-img-element -- arbitrary stored URL, not next/image's allowlisted domains
                 <img src={tile.image_url} alt="" className="h-full w-full object-cover" />
               ) : (
-                <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
-                  Görsel yok
+                <div className="flex h-full w-full items-center justify-center text-muted-foreground/50">
+                  <ImageOff className="h-6 w-6" aria-hidden="true" />
                 </div>
               )}
             </div>
@@ -74,7 +74,7 @@ export function CategoryBrowser({
       <button
         type="button"
         onClick={() => setSelectedId(null)}
-        className="flex items-center gap-1 text-sm font-medium"
+        className="flex items-center gap-1 rounded-md text-sm font-medium transition-colors hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={accentColor ? { color: accentColor } : undefined}
       >
         <ChevronLeft className="h-4 w-4" />

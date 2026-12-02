@@ -26,7 +26,10 @@ export function BookingButton({
     <>
       <Button
         size="lg"
-        className={cn("fixed bottom-6 left-1/2 -translate-x-1/2 shadow-lg", getButtonRadiusClass(business.button_style))}
+        className={cn(
+          "fixed bottom-6 left-1/2 -translate-x-1/2 shadow-lg transition-transform active:scale-95",
+          getButtonRadiusClass(business.button_style)
+        )}
         style={business.theme_color ? { backgroundColor: business.theme_color } : undefined}
         onClick={() => setOpen(true)}
       >

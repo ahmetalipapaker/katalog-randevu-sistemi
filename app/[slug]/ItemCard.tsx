@@ -36,10 +36,14 @@ export function ItemCard({ item, businessType, businessId }: ItemCardProps) {
 
   return (
     <>
-      <div className="rounded-lg border p-3">
+      <div className="rounded-lg border p-3 shadow-sm">
         <div className="flex items-start gap-3">
           {item.image_url && (
-            <button type="button" onClick={handleImageClick} className="shrink-0">
+            <button
+              type="button"
+              onClick={handleImageClick}
+              className="shrink-0 rounded-md transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               <Image
                 src={item.image_url}
                 alt=""
@@ -77,14 +81,14 @@ export function ItemCard({ item, businessType, businessId }: ItemCardProps) {
               <button
                 type="button"
                 onClick={() => finishReaction(true)}
-                className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground"
+                className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Gönder
               </button>
               <button
                 type="button"
                 onClick={() => finishReaction(false)}
-                className="text-xs text-muted-foreground"
+                className="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 Geç
               </button>
@@ -96,7 +100,7 @@ export function ItemCard({ item, businessType, businessId }: ItemCardProps) {
               type="button"
               onClick={() => handleReaction("like")}
               aria-label="Beğen"
-              className="flex items-center gap-1 text-muted-foreground hover:text-green-600"
+              className="flex items-center gap-1 rounded-md p-1 text-muted-foreground transition-colors hover:text-green-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ThumbsUp className="h-4 w-4" />
             </button>
@@ -104,7 +108,7 @@ export function ItemCard({ item, businessType, businessId }: ItemCardProps) {
               type="button"
               onClick={() => handleReaction("dislike")}
               aria-label="Beğenme"
-              className="flex items-center gap-1 text-muted-foreground hover:text-destructive"
+              className="flex items-center gap-1 rounded-md p-1 text-muted-foreground transition-colors hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ThumbsDown className="h-4 w-4" />
             </button>
@@ -121,7 +125,7 @@ export function ItemCard({ item, businessType, businessId }: ItemCardProps) {
             type="button"
             onClick={() => setLightboxOpen(false)}
             aria-label="Kapat"
-            className="absolute right-4 top-4 text-white"
+            className="absolute right-4 top-4 rounded-full p-1 text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <X className="h-6 w-6" />
           </button>

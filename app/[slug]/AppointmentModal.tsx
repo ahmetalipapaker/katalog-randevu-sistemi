@@ -196,7 +196,7 @@ export function AppointmentModal({ business, items, staff, open, onOpenChange }:
                     type="button"
                     onClick={() => setSelectedSlot(slot)}
                     className={cn(
-                      "rounded-md border px-2 py-1.5 text-sm",
+                      "rounded-md border px-2 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       selectedSlot === slot
                         ? "border-primary bg-primary text-primary-foreground"
                         : "hover:bg-accent"
