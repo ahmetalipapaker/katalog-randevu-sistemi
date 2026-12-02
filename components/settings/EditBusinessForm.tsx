@@ -175,7 +175,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
 
               <div className="space-y-2">
                 <p className="text-xs font-medium text-muted-foreground">Sana Önerilen</p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(130px,1fr))]">
                   {recommendedTemplates.map((template) => (
                     <button
                       key={template.id}
@@ -203,7 +203,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
 
               <div className="space-y-2">
                 <p className="text-xs font-medium text-muted-foreground">Diğer Şablonlar</p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(130px,1fr))]">
                   {otherTemplates.map((template) => (
                     <button
                       key={template.id}
