@@ -64,6 +64,37 @@ create policy "Owners can delete their own business"
   on public.businesses for delete
   using (owner_id = auth.uid());
 
+-- The update policy above is row-level, so without this an owner could set
+-- their own plan / trial / test flag straight through the REST API. Changes
+-- from signed-in users are ignored; redeem_promo_code() (SECURITY DEFINER)
+-- and the dashboard/service_role still write these normally.
+create or replace function public.protect_business_billing_fields()
+returns trigger
+language plpgsql
+as $$
+begin
+  if current_user not in ('authenticated', 'anon') then
+    return new;
+  end if;
+
+  if tg_op = 'INSERT' then
+    new.plan := 'deneme';
+    new.is_test_account := false;
+    new.trial_ends_at := now() + interval '7 days';
+  else
+    new.plan := old.plan;
+    new.is_test_account := old.is_test_account;
+    new.trial_ends_at := old.trial_ends_at;
+  end if;
+
+  return new;
+end;
+$$;
+
+create trigger protect_business_billing_fields
+  before insert or update on public.businesses
+  for each row execute function public.protect_business_billing_fields();
+
 -- =========================================================================
 -- 2. categories
 -- =========================================================================
@@ -574,11 +605,9 @@ $$;
 
 grant execute on function public.redeem_promo_code(uuid, text) to authenticated;
 
-insert into public.promo_codes (code, type, grants_plan, note) values
-  ('KRADMIN-DENEME', 'admin', 'deneme', 'Sahip test kodu - Deneme planı'),
-  ('KRADMIN-TEMEL', 'admin', 'temel', 'Sahip test kodu - Temel planı'),
-  ('KRADMIN-PRO', 'admin', 'pro', 'Sahip test kodu - Pro planı')
-on conflict (code) do nothing;
+-- Admin codes are not seeded here: this file is public, so any code written
+-- in it is usable by anyone. Create them in the SQL editor with a random
+-- value instead (see 2026-12-02-lock-plan-and-rotate-admin-codes.sql, step 3).
 
 -- -------------------------------------------------------------------------
 -- Base table grants (RLS policies above decide which rows; this decides
