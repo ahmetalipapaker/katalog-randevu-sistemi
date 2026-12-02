@@ -33,7 +33,7 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  if (user && pathname.startsWith("/dashboard") && pathname !== "/dashboard/planlarim") {
+  if (user && pathname !== "/dashboard/planlarim") {
     const { data: business } = await supabase
       .from("businesses")
       .select("plan, trial_ends_at, is_test_account")
@@ -48,6 +48,9 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
+// Only the dashboard is authenticated — the public catalog pages, login,
+// signup, etc. don't need the session refresh or trial check, so they
+// skip this middleware (and its Supabase round trips) entirely.
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/dashboard/:path*"],
 };
