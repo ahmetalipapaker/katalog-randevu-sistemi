@@ -100,8 +100,7 @@ export function AssistantChat({ catalogLabel }: { catalogLabel: string }) {
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
             <Sparkles className="h-8 w-8" />
             <p>
-              Örnek: &quot;Cola&apos;nın fiyatını 120 TL yap&quot; ya da &quot;{catalogLabel.toLowerCase()} açıklamalarını
-              gözden geçir&quot;
+              Ne değiştirmek istediğini yaz. Örneğin: &quot;{catalogLabel} açıklamalarını daha çekici yaz&quot;
             </p>
           </div>
         )}

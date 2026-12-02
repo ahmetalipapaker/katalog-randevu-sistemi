@@ -44,7 +44,7 @@ export default async function AnalyticsPage() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <PageHeader title="Analiz" description="Bu ayki performansın ve günlük AI tavsiyen burada." />
+      <PageHeader title="Analiz" description="Bu ayki sonuçların ve yapay zekânın sana önerileri." />
 
       {recommendation && (
         <Card className="border-primary">
@@ -58,7 +58,7 @@ export default async function AnalyticsPage() {
       <Card>
         <CardHeader className="pb-2">
           <CardTitle className="text-base">Paylaşıma Hazır İçerik</CardTitle>
-          <CardDescription>Instagram/WhatsApp durumuna kopyala-yapıştır</CardDescription>
+          <CardDescription>Kopyalayıp Instagram veya WhatsApp&apos;ta paylaş.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           {isPro ? (
@@ -130,9 +130,7 @@ export default async function AnalyticsPage() {
               <CardTitle className="text-base">Ürün/Hizmet Bazlı Analiz</CardTitle>
             </CardHeader>
             <CardContent className="text-sm text-muted-foreground">
-              Masa ayırtmada müşteriden hangi ürünü istediği sorulmuyor, sadece tarih/saat alınıyor — bu yüzden
-              &quot;en çok/en az tercih edilen&quot; bu işletme tipinde hesaplanamıyor. Bu analiz şu an sadece randevu bazlı
-              (hizmet + personel) işletmelerde kullanılabilir.
+              Masa rezervasyonunda müşteri ürün seçmediği için hangi ürünün daha çok tercih edildiği hesaplanamıyor.
             </CardContent>
           </Card>
         )}
@@ -166,7 +164,7 @@ export default async function AnalyticsPage() {
         <h2 className="mb-3 text-sm font-medium text-muted-foreground">
           Görüntülenme Raporu
           <span className="ml-1 font-normal">
-            — müşteri sayfanda neye bakıldığı, rezervasyon şart değil
+            — müşterilerin sayfanda en çok neye baktığı
           </span>
         </h2>
         <div className="grid gap-3 sm:grid-cols-2">

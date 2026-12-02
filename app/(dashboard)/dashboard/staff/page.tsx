@@ -13,7 +13,7 @@ export default async function StaffPage() {
     return (
       <PageHeader
         title="Çalışanlar"
-        description="Bu özellik randevu bazlı işletmeler için kullanılabilir."
+        description="Çalışan eklemek sadece randevu alan işletmelerde kullanılır."
       />
     );
   }
@@ -24,7 +24,7 @@ export default async function StaffPage() {
     <div className="space-y-6">
       <PageHeader
         title="Çalışanlar"
-        description="Birden fazla çalışan eklerseniz, müşteriler randevu alırken kimden randevu alacağını seçer ve her çalışanın takvimi ayrı kontrol edilir. Hiç çalışan eklemezseniz eskisi gibi tek bir ortak takvim kullanılır."
+        description="Çalışan eklersen müşteri randevu alırken çalışanı da seçer."
       />
       <div className="flex justify-end">
         <AddStaffForm businessId={business.id} />

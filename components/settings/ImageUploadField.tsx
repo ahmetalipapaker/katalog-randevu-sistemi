@@ -44,7 +44,7 @@ export function ImageUploadField({
 
     setError(null);
     if (file.size > MAX_RAW_BYTES) {
-      setError("Görsel çok büyük, en fazla 10 MB'lık bir dosya seçin.");
+      setError("Fotoğraf çok büyük. En fazla 10 MB'lık bir fotoğraf seç.");
       return;
     }
     setMimeType(file.type || "image/png");
@@ -60,7 +60,7 @@ export function ImageUploadField({
     try {
       const blob = await getCroppedImageBlob(rawImageSrc, cropPixels, mimeType);
       if (blob.size > MAX_OUTPUT_BYTES) {
-        setError("Kırpılan görsel hâlâ 2 MB'dan büyük, lütfen daha küçük bir alan seçin.");
+        setError("Kırptığın alan çok büyük kaldı. Daha küçük bir alan seç.");
         return;
       }
       const ext = mimeType.split("/")[1] || "png";
@@ -102,7 +102,7 @@ export function ImageUploadField({
         </Button>
       </div>
       {error && <p className="text-xs text-destructive">{error}</p>}
-      <p className="text-xs text-muted-foreground">PNG, JPEG, WEBP veya GIF. Yükledikten sonra kırpabilirsiniz.</p>
+      <p className="text-xs text-muted-foreground">Fotoğrafı seçtikten sonra kırpabilirsin.</p>
 
       <ImageCropDialog
         open={!!rawImageSrc}

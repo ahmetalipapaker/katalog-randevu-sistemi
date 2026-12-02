@@ -12,8 +12,8 @@ export default async function SettingsPage() {
         title="Ayarlar"
         description={
           business
-            ? "İşletme bilgilerinizi güncelleyin."
-            : "Kataloğu kullanmaya başlamak için önce işletmenizi oluşturun."
+            ? "İşletme bilgilerini ve sayfanın görünümünü buradan değiştir."
+            : "Başlamak için önce işletmeni oluştur."
         }
       />
       {business ? <EditBusinessForm business={business} /> : <CreateBusinessForm />}

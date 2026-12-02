@@ -41,8 +41,8 @@ function DeleteBusinessForm({ businessId, businessSlug }: { businessId: string; 
       <summary className="cursor-pointer font-medium">İşletmeyi Sil</summary>
       <form action={formAction} className="mt-3 space-y-3">
         <p className="text-xs text-muted-foreground">
-          İşletmen, kataloğun, randevuların ve müşterilerinin gördüğü sayfa (/{businessSlug}) kalıcı olarak silinir.
-          Giriş hesabın kalır, istersen yeni bir işletme oluşturabilirsin.
+          İşletmen, kataloğun, randevuların ve müşteri sayfan kalıcı olarak silinir. Hesabın kalır, yeni bir işletme
+          oluşturabilirsin.
         </p>
         <div className="space-y-1">
           <Label htmlFor="confirm_slug">Onaylamak için şunu yaz: {businessSlug}</Label>

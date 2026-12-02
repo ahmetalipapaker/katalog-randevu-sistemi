@@ -25,7 +25,7 @@ export function RedeemCodeForm({ businessId }: { businessId: string }) {
       <form action={formAction} className="mt-3 space-y-3">
         <div className="space-y-1">
           <Label htmlFor="code">Kod</Label>
-          <Input id="code" name="code" placeholder="Örn. KRADMIN-PRO" required />
+          <Input id="code" name="code" placeholder="Elindeki kodu yaz" required />
         </div>
         {state.error && <p className="text-xs text-destructive">{state.error}</p>}
         {state.grantedPlan && (

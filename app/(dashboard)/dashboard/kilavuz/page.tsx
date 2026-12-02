@@ -11,7 +11,6 @@ import {
   CircleHelp,
 } from "lucide-react";
 import { getCurrentBusiness } from "@/lib/data/business";
-import { getCatalogLabel, getBookingCtaLabel } from "@/lib/business-categories";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { PageHeader } from "@/components/dashboard/PageHeader";
@@ -20,19 +19,19 @@ import { cn } from "@/lib/utils";
 const STEPS = [
   {
     title: "İşletmeni oluştur",
-    description: "Ayarlar sayfasından işletme adını ve kategorini seç (örn. Kuaför, Restoran, Diş Kliniği).",
+    description: "Ayarlar'dan işletmenin adını ve türünü seç.",
   },
   {
-    title: "Kataloğunu doldur",
-    description: "Katalog Yönetimi'nden ürün/hizmetlerini, fiyatlarını ve varsa fotoğraflarını ekle.",
+    title: "Ürün veya hizmetlerini ekle",
+    description: "Katalog Yönetimi'nden ürünlerini, fiyatlarını ve fotoğraflarını ekle.",
   },
   {
-    title: "Görünümünü kişiselleştir",
-    description: "Ayarlar'dan logo, renk, yazı tipi seç; AI Asistan'a yazarak da içerik düzenletebilirsin.",
+    title: "Sayfanı güzelleştir",
+    description: "Ayarlar'dan logonu yükle, rengini ve yazı tipini seç.",
   },
   {
     title: "QR kodunu paylaş",
-    description: "Genel Bakış'taki QR kodunu indirip işletmene as — müşteri okutunca güncel sayfan açılır.",
+    description: "Genel Bakış'taki QR kodu indirip masana ya da vitrine as. Müşteri okutunca sayfan açılır.",
   },
 ];
 
@@ -40,20 +39,20 @@ export default async function GuidePage() {
   const business = await getCurrentBusiness();
   const showStaffCard = !business || business.business_type === "barber";
 
-  const catalogLabel = business ? getCatalogLabel(business) : "Menü/Hizmetler";
-  const bookingLabel = business ? getBookingCtaLabel(business) : "Randevu Al / Masa Ayırt";
+  const isBarber = business?.business_type === "barber";
+  const exampleCategory = isBarber ? "Saç Kesimi" : "Sıcak İçecekler";
+  const examplePrompt = isBarber ? "Sakal tıraşının fiyatını 250 TL yap" : "Latte'nin fiyatını 95 TL yap";
 
   const sections = [
     {
       icon: BookOpen,
       title: "Katalog Yönetimi",
-      description: `Önce bir kategori oluştur (örn. "İçecekler", "Saç Bakımı"), sonra içine ürün/hizmet ekle: ad, açıklama, fiyat ve istersen bir fotoğraf. Her ürünün yanındaki "Aktif" anahtarını kapatırsan o ürün geçici olarak müşteri sayfasından kaybolur ama silinmez — stok bitince ya da sezonluk bir şeyi geçici kaldırmak için kullan. Yaptığın her değişiklik birkaç saniye içinde müşterinin gördüğü "${catalogLabel}" sayfasına yansır, ayrıca bir şey yapmana gerek yok.`,
+      description: `Önce bir kategori oluştur, örneğin "${exampleCategory}". Sonra içine ${isBarber ? "hizmetlerini" : "ürünlerini"} ekle. Bir ürünü silmeden gizlemek için düzenle ve "Müşterilere görünsün" işaretini kaldır. Yaptığın değişiklikler müşteri sayfana hemen yansır.`,
     },
     {
       icon: Sparkles,
       title: "AI Asistan",
-      description:
-        'Kutuya düz Türkçe yaz, o anlayıp öneri hazırlasın: "Cola\'nın fiyatını 120 TL yap", "Açıklamalar yetersiz, geliştir" gibi. Her öneri bir kart olarak çıkar, sen "Uygula" butonuna basmadan hiçbir şey gerçekten değişmez — yanlışsa görmezden gelebilirsin. Tema, logo, çalışma saatleri gibi şeyleri değiştiremez, o konularda seni Ayarlar\'a yönlendirir. Sunucu maliyetini sınırlı tutmak için günde belirli bir mesaj sayısıyla sınırlı; limite ulaşırsan ertesi gün sıfırlanır.',
+      description: `Ne istediğini yaz, örneğin "${examplePrompt}". Asistan sana bir öneri gösterir. "Uygula"ya basmadan hiçbir şey değişmez. Günlük mesaj sınırı vardır, ertesi gün yenilenir.`,
     },
     ...(showStaffCard
       ? [
@@ -61,62 +60,60 @@ export default async function GuidePage() {
             icon: Users,
             title: "Çalışanlar",
             description:
-              'Bu bölüm sadece randevu bazlı (hizmet + personel) işletme tipinde görünür. Hiç çalışan eklemezsen her şey eskisi gibi tek bir ortak takvimle çalışır. Bir veya daha fazla çalışan eklersen, müşteri randevu alırken "kimden randevu almak istiyor" diye sorulur ve her çalışanın takvimi birbirinden bağımsız kontrol edilir — yani aynı saatte iki farklı çalışana iki ayrı randevu rahatça girilebilir, çakışma sadece aynı çalışana aynı saat için engellenir.',
+              "Çalışan eklersen müşteri randevu alırken çalışanı da seçer. Her çalışanın takvimi ayrıdır, aynı saate iki farklı çalışana randevu verilebilir. Çalışan eklemezsen tek bir takvim kullanılır.",
           },
         ]
       : []),
     {
       icon: CalendarDays,
       title: "Randevular",
-      description: `Müşterilerin aldığı tüm randevu/rezervasyonları tarih bazında burada görürsün. Her randevu için müşteriye özel bir link oluşur; müşteri o linkten randevu saatine 24 saatten fazla varsa kendi kendine iptal edebilir, 24 saatten az kaldıysa sistem iptali engeller (son dakika kaybını önlemek için) — bu durumda senin elindeki "${bookingLabel}" akışından manuel olarak yönetmen gerekir.`,
+      description:
+        "Gelen randevu ve rezervasyonları gün gün burada görür, onaylar ya da iptal edersin. Randevuya 24 saatten fazla varsa müşteri kendisi de iptal edebilir.",
     },
     {
       icon: Settings,
       title: "Ayarlar",
       description:
-        'İşletme adı, kategori (görünen etiket), katalog başlığı ve buton metni, logo/kapak görseli (yükleyip kırpabilirsin), hazır tema şablonları (Sade/Klasik/Canlı/Butik — tek tıkla renk+font+buton şeklini birlikte ayarlar), tek tek tema rengi/arka plan rengi, yazı tipi, buton şekli ve "Hakkımızda"/"Sosyal Medya" bölümlerinin sırası ve görünürlüğü — müşterinin gördüğü sayfanın her detayı burada. Sağdaki önizleme anlık güncellenir, kaydetmeden önce nasıl görüneceğini görürsün.',
+        "İşletme adını, logonu, kapak fotoğrafını, renklerini ve yazı tipini buradan değiştirirsin. Hazır şablonlardan birine tıklarsan hepsi tek seferde ayarlanır. Sağdaki önizlemede sonucu kaydetmeden görürsün.",
     },
     {
       icon: QrCode,
-      title: "Müşteri Deneyimi (QR Kod)",
+      title: "QR Kod",
       description:
-        'Genel Bakış sayfandaki QR kod kartından kodu indirip bastırabilir ya da doğrudan linki paylaşabilirsin. Müşteri telefonun kamerasıyla okuttuğunda hiçbir uygulama indirmeden, doğrudan tarayıcıda güncel katalog/hizmet sayfan açılır — sen Katalog\'da bir şey değiştirdiğin an müşterinin gördüğü de otomatik güncellenir, QR kodu yeniden basmana gerek kalmaz.',
+        "Genel Bakış'taki QR kodu indirip bastır ya da linkini paylaş. Müşteri telefonuyla okutunca, uygulama indirmeden sayfan açılır. Kataloğu değiştirsen de QR kodu yeniden basman gerekmez.",
     },
   ];
 
   const faqs = [
     {
-      q: "Ürün/hizmetimi ekledim ama müşteri sayfasında görünmüyor",
-      a: 'Katalog Yönetimi\'nde o ürünün yanındaki "Aktif" anahtarının açık olduğundan emin ol — kapalıysa ürün var ama gizli demektir.',
+      q: "Eklediğim ürün müşteri sayfasında görünmüyor",
+      a: 'Ürünü düzenle ve "Müşterilere görünsün" işaretli mi bak. İşaretli değilse ürün gizlidir.',
     },
     {
       q: "AI Asistan \"limite ulaştın\" diyor",
-      a: "Paylaşımlı altyapıyı korumak için günlük bir mesaj sınırı var. Limit her gün otomatik sıfırlanır, yarın tekrar kullanabilirsin.",
+      a: "Asistanın günlük mesaj sınırı var. Yarın tekrar kullanabilirsin.",
     },
     {
-      q: "Randevu eklerken \"bu saat çakışıyor\" hatası alıyorum",
-      a: "Seçtiğin tarih/saat (ve varsa çalışan) için zaten dolu bir randevu var demektir. Farklı bir saat ya da (varsa) farklı bir çalışan seç.",
+      q: "Müşteri \"Bu saat az önce doldu\" uyarısı alıyor",
+      a: "O saati az önce başka bir müşteri almış. Müşteri başka bir saat seçmeli.",
     },
     {
-      q: "Müşteri randevusunu iptal edemediğini söylüyor",
-      a: "Randevuya 24 saatten az kaldıysa sistem bilerek online iptali engelliyor (son dakika kaybını önlemek için). Bu durumda randevuyu Randevular sayfasından sen iptal edebilirsin.",
+      q: "Müşteri randevusunu iptal edemiyor",
+      a: "Randevuya 24 saatten az kaldıysa müşteri iptal edemez. Randevular sayfasından sen iptal edebilirsin.",
     },
     {
-      q: "Logo veya kapak görselim yüklenmiyor",
-      a: "Dosya boyutu 2MB'ı geçmemeli ve PNG, JPEG, WEBP veya GIF formatında olmalı. Yükledikten sonra kırpma ekranı otomatik açılır.",
+      q: "Logo veya kapak fotoğrafım yüklenmiyor",
+      a: "Fotoğraf en fazla 10 MB olabilir. Kırparken hata alırsan daha küçük bir alan seç.",
     },
     {
-      q: "Değişiklik yaptım, müşteri sayfasında hâlâ eski hali görünüyor",
-      a: "Normalde birkaç saniye içinde yansır. Yansımazsa müşterinin tarayıcısı eski sayfayı önbelleğe almış olabilir — sayfayı yenilemesi (F5) genelde yeterli.",
+      q: "Değişiklik yaptım ama sayfada eski hali görünüyor",
+      a: "Birkaç saniye bekleyip sayfayı yenile.",
     },
   ];
 
   return (
     <div className="max-w-3xl space-y-8">
-      <PageHeader
-        title="Kullanım Kılavuzu"
-        description="Paneli nasıl kullanacağını burada adım adım öğren, sonra kendi sayfanı dene."
-      />
+      <PageHeader title="Kullanım Kılavuzu" description="Paneli adım adım nasıl kullanacağını buradan öğren." />
 
       <div>
         <h2 className="mb-3 flex items-center gap-2 text-sm font-medium text-muted-foreground">

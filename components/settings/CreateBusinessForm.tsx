@@ -22,10 +22,10 @@ export function CreateBusinessForm() {
             <Input id="name" name="name" required placeholder="Örn: Keyif Kahve" />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="slug">Link (slug)</Label>
+            <Label htmlFor="slug">Sayfa Linki</Label>
             <Input id="slug" name="slug" placeholder="keyif-kahve" />
             <p className="text-xs text-muted-foreground">
-              Boş bırakılırsa işletme adından otomatik oluşturulur. Yayınlandıktan sonra değiştirilemez.
+              Boş bırakırsan işletme adından oluşturulur. Sonradan değiştirilemez.
             </p>
           </div>
           <div className="space-y-2">
@@ -44,8 +44,7 @@ export function CreateBusinessForm() {
               ))}
             </select>
             <p className="text-xs text-muted-foreground">
-              Bu seçim, randevu mu yoksa masa/yer rezervasyonu mu alacağınızı ve ekrandaki yazıları belirler —
-              sonradan Ayarlar&apos;dan ince ayar yapabilirsiniz.
+              Randevu mu yoksa masa rezervasyonu mu alacağını belirler. Sonra Ayarlar&apos;dan değiştirebilirsin.
             </p>
           </div>
           {state.error && <p className="text-sm text-destructive">{state.error}</p>}

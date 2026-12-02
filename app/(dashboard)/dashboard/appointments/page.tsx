@@ -37,8 +37,8 @@ export default async function AppointmentsPage({
         title="Randevular"
         description={
           business.business_type === "barber"
-            ? "Günlük randevu akışınızı buradan yönetin."
-            : "Günlük masa rezervasyonlarınızı buradan yönetin."
+            ? "Gelen randevuları gün gün gör, onayla ya da iptal et."
+            : "Gelen rezervasyonları gün gün gör, onayla ya da iptal et."
         }
       />
 

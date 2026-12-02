@@ -37,13 +37,12 @@ export default async function PlanlarimPage() {
     <div className="max-w-3xl space-y-6">
       <PageHeader
         title="Planlarım"
-        description="Mevcut planını gör, dilersen bir kod kullanarak plan değiştir."
+        description="Planını gör ya da elindeki kodla plan değiştir."
       />
 
       {expired && (
         <p className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          7 günlük deneme süren doldu. Panele devam edebilmek için bir plan yükseltmen (ya da bir kod kullanman)
-          gerekiyor.
+          7 günlük deneme süren bitti. Devam etmek için bir plan seç ya da elindeki kodu kullan.
         </p>
       )}
 
@@ -77,7 +76,7 @@ export default async function PlanlarimPage() {
                       Seç
                     </summary>
                     <p className="mt-2 text-xs text-muted-foreground">
-                      Ödeme sistemi yakında — şimdilik bu planı seçmek için bizimle doğrudan iletişime geç.
+                      Şimdilik bu plan için bizimle iletişime geç. Online ödeme yakında gelecek.
                     </p>
                   </details>
                 </CardContent>
@@ -86,10 +85,6 @@ export default async function PlanlarimPage() {
           );
         })}
       </div>
-
-      <p className="text-xs text-muted-foreground">
-        Plan yükseltmek için şimdilik bizimle doğrudan iletişime geç, ödeme sistemi yakında bu sayfaya eklenecek.
-      </p>
 
       {business && <RedeemCodeForm businessId={business.id} />}
 

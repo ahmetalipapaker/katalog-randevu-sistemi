@@ -76,7 +76,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
             <div className="space-y-2">
               <Label>Genel Link</Label>
               <Input value={`app.com/${business.slug}`} disabled />
-              <p className="text-xs text-muted-foreground">Yayındaki link değiştirilemez.</p>
+              <p className="text-xs text-muted-foreground">Sayfanın linki sonradan değiştirilemez.</p>
             </div>
             <div className="space-y-2">
               <Label htmlFor="business_type">İşletme Tipi</Label>
@@ -88,12 +88,11 @@ export function EditBusinessForm({ business }: { business: Business }) {
                 onChange={(e) => setBusinessType(e.target.value as BusinessType)}
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <option value="cafe">Ürün/Menü Kataloğu + Masa veya Sıra Rezervasyonu</option>
-                <option value="barber">Hizmet Kataloğu + Personel Bazlı Randevu Sistemi</option>
+                <option value="cafe">Masa rezervasyonu (kafe, restoran)</option>
+                <option value="barber">Randevu (kuaför, güzellik salonu, klinik)</option>
               </select>
               <p className="text-xs text-muted-foreground">
-                Bu, randevu/çakışma mantığını belirler. Müşteriye görünen ismi aşağıdaki &quot;Kategori&quot; ve metin
-                alanlarından özelleştirebilirsin (örn. &quot;Diş Kliniği&quot; olarak göster).
+                Randevu mu yoksa masa rezervasyonu mu alacağını belirler.
               </p>
             </div>
 
@@ -102,13 +101,11 @@ export function EditBusinessForm({ business }: { business: Business }) {
               <Input
                 id="category"
                 name="category"
-                placeholder="Örn: Diş Kliniği, Kuaför, Restoran"
+                placeholder="Örn: Kafe, Kuaför"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
               />
-              <p className="text-xs text-muted-foreground">
-                Sadece görünüm amaçlı bir etiket, davranışı değiştirmez.
-              </p>
+              <p className="text-xs text-muted-foreground">Sayfanda işletme adının altında görünür.</p>
             </div>
 
             <div className="space-y-2">
@@ -137,8 +134,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
               <div className="space-y-1">
                 <Label htmlFor="customer_ai_enabled">Müşteri AI Önerisi</Label>
                 <p className="text-xs text-muted-foreground">
-                  Müşterileriniz sayfanızda AI&apos;a ürün/hizmet önerisi sorabilsin. Pro plan gerektirir — Pro
-                  değilseniz kaydet dediğinizde plan yükseltme sayfasına yönlendirilirsiniz.
+                  Müşterilerin sayfanda yapay zekâdan öneri isteyebilir. Pro plana özeldir.
                 </p>
               </div>
               <Switch id="customer_ai_enabled" checked={customerAiEnabled} onCheckedChange={setCustomerAiEnabled} />
@@ -168,8 +164,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
               <div>
                 <Label>Şablonlar</Label>
                 <p className="text-xs text-muted-foreground">
-                  Bir şablona tıklamak tema rengi, arka plan, yazı tipi ve buton şeklini birlikte ayarlar — istersen
-                  aşağıdan tek tek de değiştirebilirsin.
+                  Birine tıklarsan renk, yazı tipi ve buton şekli birlikte ayarlanır. Sonra tek tek de değiştirebilirsin.
                 </p>
               </div>
 
@@ -248,7 +243,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
                   onChange={(e) => setThemeColor(e.target.value)}
                 />
               </div>
-              <p className="text-xs text-muted-foreground">#RRGGBB formatında, örn. #3b82f6. Boş bırakılabilir.</p>
+              <p className="text-xs text-muted-foreground">Butonların ve vurguların rengi. Soldaki kutudan seçebilirsin.</p>
             </div>
 
             <div className="space-y-2">
@@ -269,9 +264,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
                   onChange={(e) => setBackgroundColor(e.target.value)}
                 />
               </div>
-              <p className="text-xs text-muted-foreground">
-                Public sayfanın arka planı. #RRGGBB formatında, boş bırakılabilir.
-              </p>
+              <p className="text-xs text-muted-foreground">Müşteri sayfanın arka plan rengi. Boş bırakabilirsin.</p>
             </div>
 
             <div className="space-y-2">
@@ -319,7 +312,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
                 id="about_text"
                 name="about_text"
                 rows={3}
-                placeholder="İşletmeniz hakkında kısa bir tanıtım yazısı"
+                placeholder="İşletmeni birkaç cümleyle anlat"
                 value={aboutText}
                 onChange={(e) => setAboutText(e.target.value)}
               />
@@ -339,13 +332,11 @@ export function EditBusinessForm({ business }: { business: Business }) {
               <Input
                 id="whatsapp_number"
                 name="whatsapp_number"
-                placeholder="905xxxxxxxxx"
+                placeholder="905551234567"
                 value={whatsappNumber}
                 onChange={(e) => setWhatsappNumber(e.target.value)}
               />
-              <p className="text-xs text-muted-foreground">
-                Başında + veya 0 olmadan, ülke koduyla (örn. 905551234567).
-              </p>
+              <p className="text-xs text-muted-foreground">Başında 90 olacak şekilde, boşluksuz yaz.</p>
             </div>
 
             <div className="space-y-2">

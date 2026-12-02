@@ -18,7 +18,10 @@ export default async function CatalogPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Katalog Yönetimi" description={`${getCatalogLabel(business)} kategorilere ayırın.`} />
+      <PageHeader
+        title="Katalog Yönetimi"
+        description={`${getCatalogLabel(business)} sayfandaki kategorileri ve ${business.business_type === "barber" ? "hizmetleri" : "ürünleri"} buradan düzenle.`}
+      />
       <div className="flex justify-end">
         <AddCategoryForm businessId={business.id} />
       </div>
@@ -43,7 +46,7 @@ export default async function CatalogPage() {
         )}
         {categories.length === 0 && uncategorized.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            Henüz kategori yok. Başlamak için yukarıdan bir kategori ekleyin.
+            Henüz kategori yok. Başlamak için yukarıdan bir kategori ekle.
           </p>
         )}
       </div>

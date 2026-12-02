@@ -88,7 +88,7 @@ export function ItemForm({ businessId, categoryId, businessType, item, onDone }:
             defaultValue={item?.duration_minutes ?? ""}
             placeholder="Örn: 30"
           />
-          <p className="text-xs text-muted-foreground">Randevu çakışma kontrolü bu süreye göre yapılır.</p>
+          <p className="text-xs text-muted-foreground">Bu süre boyunca aynı saate başka randevu alınmaz.</p>
         </div>
       )}
 
