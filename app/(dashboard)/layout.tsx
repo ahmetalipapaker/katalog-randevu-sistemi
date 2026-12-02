@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentBusiness, getCurrentUser } from "@/lib/data/business";
+import { getNewCommentCount } from "@/lib/data/comments";
 import { isTrialExpired } from "@/lib/trial";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { SignOutButton } from "@/components/dashboard/SignOutButton";
@@ -26,13 +27,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const supabase = await createClient();
   let newAppointmentsCount = 0;
+  let newCommentsCount = 0;
   if (business) {
-    const { count } = await supabase
-      .from("appointments")
-      .select("*", { count: "exact", head: true })
-      .eq("business_id", business.id)
-      .eq("status", "pending");
+    const [{ count }, commentCount] = await Promise.all([
+      supabase
+        .from("appointments")
+        .select("*", { count: "exact", head: true })
+        .eq("business_id", business.id)
+        .eq("status", "pending"),
+      getNewCommentCount(business.id),
+    ]);
     newAppointmentsCount = count ?? 0;
+    newCommentsCount = commentCount;
   }
 
   return (
@@ -44,6 +50,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         businessType={business?.business_type ?? null}
         business={business ? { name: business.name, logoUrl: business.logo_url, plan: business.plan } : null}
         newAppointmentsCount={newAppointmentsCount}
+        newCommentsCount={newCommentsCount}
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between gap-3 border-b bg-card px-4 py-3 sm:px-6">

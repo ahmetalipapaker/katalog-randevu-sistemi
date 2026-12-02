@@ -3,6 +3,8 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { getCurrentBusiness } from "@/lib/data/business";
 import { getAppointmentsForDate } from "@/lib/data/appointments";
+import { getNewCommentCount } from "@/lib/data/comments";
+import { ChevronRight, MessageSquareText } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -28,10 +30,12 @@ export default async function DashboardPage() {
     },
     todayAppointments,
     { count: itemCount },
+    newCommentsCount,
   ] = await Promise.all([
     supabase.auth.getUser(),
     getAppointmentsForDate(business.id, todayDate),
     supabase.from("services_or_items").select("id", { count: "exact", head: true }).eq("business_id", business.id),
+    getNewCommentCount(business.id),
   ]);
 
   const activeToday = todayAppointments.filter((a) => a.status !== "cancelled");
@@ -54,6 +58,24 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-4">
       <PageHeader title={`Merhaba, ${business.name}`} />
+
+      {newCommentsCount > 0 && (
+        <Link
+          href="/dashboard/analiz#yorumlar"
+          className="fade-up flex items-center gap-3 rounded-xl border border-primary/30 bg-card p-4 transition-all duration-200 hover:-translate-y-px hover:shadow-md motion-reduce:hover:translate-y-0"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+            <MessageSquareText className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">
+              {newCommentsCount} yeni müşteri yorumu
+            </span>
+            <span className="block text-sm text-muted-foreground">Müşteriler beğenmedikleri ürünler için mesaj bıraktı.</span>
+          </span>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+        </Link>
+      )}
 
       <SetupProgressCard steps={setupSteps} />
 

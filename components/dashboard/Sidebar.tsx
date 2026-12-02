@@ -73,14 +73,20 @@ export function Sidebar({
   businessType,
   business,
   newAppointmentsCount = 0,
+  newCommentsCount = 0,
 }: {
   businessType: BusinessType | null;
   business: SidebarBusiness | null;
   newAppointmentsCount?: number;
+  newCommentsCount?: number;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const groups = getGroups(businessType);
+  const badges: Record<string, number> = {
+    "/dashboard/appointments": newAppointmentsCount,
+    "/dashboard/analiz": newCommentsCount,
+  };
 
   const identity = (
     <div className="flex min-w-0 items-center gap-2.5">
@@ -119,9 +125,9 @@ export function Sidebar({
               {active && <span aria-hidden className="absolute -left-3 bottom-2 top-2 w-[3px] rounded-r bg-primary" />}
               <Icon className="h-4 w-4 shrink-0" />
               {label}
-              {href === "/dashboard/appointments" && newAppointmentsCount > 0 && (
+              {(badges[href] ?? 0) > 0 && (
                 <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
-                  {newAppointmentsCount > 9 ? "9+" : newAppointmentsCount}
+                  {badges[href] > 9 ? "9+" : badges[href]}
                 </span>
               )}
             </Link>
@@ -164,10 +170,14 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+          aria-label={newCommentsCount > 0 ? `Menü, ${newCommentsCount} yeni yorum` : "Menü"}
+          className="relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <Menu className="h-5 w-5" />
           Menü
+          {newCommentsCount > 0 && (
+            <span aria-hidden className="absolute left-1/2 top-1.5 ml-2 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-card" />
+          )}
         </button>
       </nav>
 
