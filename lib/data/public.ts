@@ -40,6 +40,16 @@ export async function getPublicCatalog(
   return { categories: categories ?? [], items: items ?? [] };
 }
 
+export async function getPublicLikeCounts(businessId: string): Promise<Record<string, number>> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("item_like_counts")
+    .select("item_id, like_count")
+    .eq("business_id", businessId);
+
+  return Object.fromEntries((data ?? []).map((row) => [row.item_id, row.like_count]));
+}
+
 export async function getPublicStaff(businessId: string): Promise<Staff[]> {
   const supabase = await createClient();
   const { data } = await supabase

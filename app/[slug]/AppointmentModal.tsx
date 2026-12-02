@@ -29,6 +29,8 @@ export function AppointmentModal({ business, items, staff, open, onOpenChange }:
   const hasStaff = staff.length > 0;
   // Dialogs portal to <body>, outside the page wrapper that sets the brand variables.
   const brandStyle = getBrandStyle(business.theme_color);
+  const sheetClass =
+    "sheet-up max-sm:bottom-0 max-sm:top-auto max-sm:w-full max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:max-h-[90vh]";
 
   const [serviceId, setServiceId] = useState<string>(items[0]?.id ?? "");
   const [staffId, setStaffId] = useState<string>(staff[0]?.id ?? "");
@@ -98,7 +100,7 @@ export function AppointmentModal({ business, items, staff, open, onOpenChange }:
     const cancelUrl = typeof window !== "undefined" ? `${window.location.origin}/randevu/${confirmedAppointmentId}` : "";
     return (
       <Dialog open={open} onOpenChange={handleClose}>
-        <DialogContent style={brandStyle}>
+        <DialogContent style={brandStyle} className={sheetClass}>
           <DialogHeader>
             <DialogTitle>{isBarber ? "Randevunuz Alındı" : "Rezervasyonunuz Alındı"}</DialogTitle>
             <DialogDescription>
@@ -124,7 +126,7 @@ export function AppointmentModal({ business, items, staff, open, onOpenChange }:
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent style={brandStyle}>
+      <DialogContent style={brandStyle} className={sheetClass}>
         <DialogHeader>
           <DialogTitle>{isBarber ? "Randevu Al" : "Masa Ayırt"}</DialogTitle>
           <DialogDescription>

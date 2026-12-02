@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { deleteItem } from "@/lib/actions/catalog";
 import { Button } from "@/components/ui/button";
+import { formatPrice } from "@/lib/utils";
 import { ItemForm } from "./ItemForm";
 import type { BusinessType, ServiceOrItem } from "@/lib/types/database";
 
@@ -47,7 +48,8 @@ export function ItemRow({ item, businessType }: { item: ServiceOrItem; businessT
           </div>
           {item.description && <p className="text-sm text-muted-foreground">{item.description}</p>}
           <p className="text-sm text-muted-foreground">
-            {Number(item.price).toFixed(2)} ₺{item.duration_minutes ? ` · ${item.duration_minutes} dk` : ""}
+            {formatPrice(item.price)}
+            {item.duration_minutes ? ` · ${item.duration_minutes} dk` : ""}
           </p>
         </div>
       </div>

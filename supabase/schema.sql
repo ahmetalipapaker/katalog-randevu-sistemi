@@ -714,6 +714,17 @@ create policy "Owners can view their own item reactions"
 
 grant select, insert on public.item_reactions to anon, authenticated;
 
+-- Public like counts for the customer page. Same owner-privilege view trick
+-- as appointment_availability: exposes only aggregated like counts, never
+-- the comments or dislikes, which stay owner-only through the table's RLS.
+create view public.item_like_counts as
+select item_id, business_id, count(*)::int as like_count
+from public.item_reactions
+where reaction = 'like'
+group by item_id, business_id;
+
+grant select on public.item_like_counts to anon, authenticated;
+
 -- =========================================================================
 -- 5. Storage: business-media bucket (logo + cover image uploads)
 -- =========================================================================

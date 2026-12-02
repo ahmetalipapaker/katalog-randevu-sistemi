@@ -271,6 +271,7 @@ export interface Database {
     };
     Views: {
       appointment_availability: ViewDefinition<AppointmentAvailabilityRow>;
+      item_like_counts: ViewDefinition<{ item_id: string; business_id: string; like_count: number }>;
     };
     Functions: {
       cancel_appointment: {
