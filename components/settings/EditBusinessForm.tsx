@@ -181,7 +181,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
                       key={template.id}
                       type="button"
                       onClick={() => applyTemplate(template)}
-                      className="flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs hover:bg-accent"
+                      className="flex min-w-0 items-center gap-2 rounded-md border px-3 py-2 text-left text-xs hover:bg-accent"
                     >
                       <span className="flex shrink-0 -space-x-1.5">
                         <span
@@ -195,7 +195,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
                           aria-hidden
                         />
                       </span>
-                      {template.label}
+                      <span className="min-w-0 flex-1 break-words leading-tight">{template.label}</span>
                     </button>
                   ))}
                 </div>
@@ -209,7 +209,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
                       key={template.id}
                       type="button"
                       onClick={() => applyTemplate(template)}
-                      className="flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs hover:bg-accent"
+                      className="flex min-w-0 items-center gap-2 rounded-md border px-3 py-2 text-left text-xs hover:bg-accent"
                     >
                       <span className="flex shrink-0 -space-x-1.5">
                         <span
@@ -223,7 +223,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
                           aria-hidden
                         />
                       </span>
-                      {template.label}
+                      <span className="min-w-0 flex-1 break-words leading-tight">{template.label}</span>
                     </button>
                   ))}
                 </div>
