@@ -57,6 +57,12 @@ function getGroups(businessType: BusinessType | null): { title: string; links: N
   ];
 }
 
+const BOTTOM_TABS: NavLink[] = [
+  { href: "/dashboard", label: "Bugün", icon: LayoutDashboard },
+  { href: "/dashboard/appointments", label: "Randevular", icon: CalendarDays },
+  { href: "/dashboard/catalog", label: "Katalog", icon: BookOpen },
+];
+
 export interface SidebarBusiness {
   name: string;
   logoUrl: string | null;
@@ -127,17 +133,43 @@ export function Sidebar({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3 bg-zinc-900 px-4 py-3 lg:hidden">
-        {identity}
+      <div className="bg-zinc-900 px-4 py-3 lg:hidden">{identity}</div>
+
+      <nav
+        aria-label="Hızlı menü"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
+      >
+        {BOTTOM_TABS.map(({ href, label, icon: Icon }) => {
+          const active = pathname === href;
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium transition-colors",
+                active ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              <Icon className="h-5 w-5" />
+              {label}
+              {href === "/dashboard/appointments" && newAppointmentsCount > 0 && (
+                <span className="absolute left-1/2 top-1 ml-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+                  {newAppointmentsCount > 9 ? "9+" : newAppointmentsCount}
+                </span>
+              )}
+            </Link>
+          );
+        })}
         <button
           type="button"
           onClick={() => setOpen(true)}
-          aria-label="Menüyü aç"
-          className="rounded-lg p-1.5 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
+          className="flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <Menu className="h-5 w-5" />
+          Menü
         </button>
-      </div>
+      </nav>
 
       <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto bg-zinc-900 px-3 py-5 lg:flex">
         <div className="px-1 pb-2">{identity}</div>

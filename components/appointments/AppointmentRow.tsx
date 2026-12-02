@@ -31,8 +31,9 @@ export function AppointmentRow({ appointment }: { appointment: AppointmentWithSe
           {appointment.customer_name}
         </p>
         <p className="text-sm text-muted-foreground">
-          {appointment.services_or_items?.name ?? "Hizmet belirtilmemiş"}
-          {appointment.staff?.name ? ` · ${appointment.staff.name}` : ""} · {appointment.customer_phone}
+          {[appointment.services_or_items?.name, appointment.staff?.name, appointment.customer_phone]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
       </div>
       <div className="flex shrink-0 items-center gap-2">

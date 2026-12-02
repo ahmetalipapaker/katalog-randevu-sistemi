@@ -1,11 +1,11 @@
 // There's no business-hours table in the schema yet, so a fixed default
 // working-hours window is used for every business. This is the piece to
 // revisit first if real operating hours get added later.
-const OPEN_TIME_MINUTES = 9 * 60; // 09:00
-const CLOSE_TIME_MINUTES = 19 * 60; // 19:00
+export const OPEN_TIME_MINUTES = 9 * 60; // 09:00
+export const CLOSE_TIME_MINUTES = 19 * 60; // 19:00
 export const SLOT_STEP_MINUTES = 30;
 
-function timeStringToMinutes(time: string): number {
+export function timeStringToMinutes(time: string): number {
   const [hours, minutes] = time.slice(0, 5).split(":").map(Number);
   return hours * 60 + minutes;
 }

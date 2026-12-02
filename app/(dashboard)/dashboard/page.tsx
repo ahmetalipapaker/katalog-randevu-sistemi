@@ -8,51 +8,80 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { QrCodeCard } from "@/components/dashboard/QrCodeCard";
 import { PageHeader } from "@/components/dashboard/PageHeader";
+import { SetupProgressCard } from "@/components/dashboard/SetupProgressCard";
+import { TodayTimeline } from "@/components/dashboard/TodayTimeline";
+import { AppointmentRow } from "@/components/appointments/AppointmentRow";
 import { DangerZone } from "@/components/settings/DangerZone";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+const MIN_ITEMS_FOR_SETUP = 3;
 
 export default async function DashboardPage() {
   const business = await getCurrentBusiness();
   if (!business) redirect("/dashboard/kilavuz");
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   const todayDate = format(new Date(), "yyyy-MM-dd");
-  const todayAppointments = await getAppointmentsForDate(business.id, todayDate);
+  const [
+    {
+      data: { user },
+    },
+    todayAppointments,
+    { count: itemCount },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    getAppointmentsForDate(business.id, todayDate),
+    supabase.from("services_or_items").select("id", { count: "exact", head: true }).eq("business_id", business.id),
+  ]);
+
   const activeToday = todayAppointments.filter((a) => a.status !== "cancelled");
   const pendingToday = activeToday.filter((a) => a.status === "pending").length;
-  const firstTime = activeToday[0]?.appointment_time?.slice(0, 5);
-  const lastTime = activeToday[activeToday.length - 1]?.appointment_time?.slice(0, 5);
-  const noun = business.business_type === "barber" ? "randevu" : "rezervasyon";
+  const isBarber = business.business_type === "barber";
+  const noun = isBarber ? "randevu" : "rezervasyon";
+
+  const setupSteps = [
+    { label: "Logo yükle", done: !!business.logo_url, href: "/dashboard/settings" },
+    { label: "Kapak fotoğrafı ekle", done: !!business.cover_image_url, href: "/dashboard/settings" },
+    { label: "Rengini seç", done: !!business.theme_color, href: "/dashboard/settings" },
+    { label: "Hakkımızda yaz", done: !!business.about_text, href: "/dashboard/settings" },
+    {
+      label: `En az ${MIN_ITEMS_FOR_SETUP} ${isBarber ? "hizmet" : "ürün"} ekle`,
+      done: (itemCount ?? 0) >= MIN_ITEMS_FOR_SETUP,
+      href: "/dashboard/catalog",
+    },
+  ];
 
   return (
     <div className="space-y-4">
       <PageHeader title={`Merhaba, ${business.name}`} />
 
-      <Card className="border-primary">
-        <CardHeader className="pb-2">
+      <SetupProgressCard steps={setupSteps} />
+
+      <Card>
+        <CardHeader className="flex flex-row items-baseline justify-between space-y-0 pb-3">
           <CardTitle className="text-base">Bugün</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            {activeToday.length === 0
+              ? `Bugün için ${noun} yok`
+              : `${activeToday.length} ${noun}${pendingToday > 0 ? ` · ${pendingToday} onay bekliyor` : ""}`}
+          </p>
         </CardHeader>
-        <CardContent className="space-y-1 text-sm">
-          {activeToday.length === 0 ? (
-            <p className="text-muted-foreground">Bugün için {noun} yok.</p>
-          ) : (
-            <>
-              <p>
-                <span className="font-medium">{activeToday.length}</span> {noun}
-                {pendingToday > 0 && (
-                  <span className="text-muted-foreground"> · {pendingToday} tanesi onay bekliyor</span>
-                )}
-              </p>
-              {firstTime && lastTime && (
-                <p className="text-muted-foreground">
-                  İlk: {firstTime} · Son: {lastTime}
-                </p>
-              )}
-            </>
+        <CardContent className="space-y-4">
+          <TodayTimeline
+            appointments={activeToday.map((a) => ({
+              id: a.id,
+              start: a.appointment_time,
+              end: a.end_time,
+              status: a.status,
+              customerName: a.customer_name,
+            }))}
+          />
+          {activeToday.length > 0 && (
+            <div className="-mx-6 divide-y border-t">
+              {activeToday.map((appointment) => (
+                <AppointmentRow key={appointment.id} appointment={appointment} />
+              ))}
+            </div>
           )}
         </CardContent>
       </Card>
@@ -62,7 +91,7 @@ export default async function DashboardPage() {
           Kataloğu Düzenle
         </Link>
         <Link href="/dashboard/appointments" className={cn(buttonVariants({ variant: "outline" }))}>
-          Randevuları Gör
+          Tüm Randevular
         </Link>
       </div>
       <QrCodeCard slug={business.slug} />
