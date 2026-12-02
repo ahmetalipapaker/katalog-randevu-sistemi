@@ -14,23 +14,10 @@ import { ImageUploadField } from "./ImageUploadField";
 import { PublicPagePreview } from "./PublicPagePreview";
 import { FONT_OPTIONS } from "@/lib/fonts";
 import { BUTTON_STYLE_OPTIONS, SECTION_LABELS, getSectionConfig } from "@/lib/business-presentation";
+import { DESIGN_TEMPLATES, type DesignTemplate } from "@/lib/design-templates";
 import { cn } from "@/lib/utils";
 
 const initialState: BusinessActionState = { error: null };
-
-interface Preset {
-  label: string;
-  themeColor: string;
-  fontFamily: FontChoice;
-  buttonStyle: ButtonStyle;
-}
-
-const PRESETS: Preset[] = [
-  { label: "Sade", themeColor: "#18181b", fontFamily: "inter", buttonStyle: "square" },
-  { label: "Klasik", themeColor: "#78350f", fontFamily: "playfair", buttonStyle: "rounded" },
-  { label: "Canlı", themeColor: "#16a34a", fontFamily: "poppins", buttonStyle: "pill" },
-  { label: "Butik", themeColor: "#be185d", fontFamily: "caveat", buttonStyle: "pill" },
-];
 
 export function EditBusinessForm({ business }: { business: Business }) {
   const updateWithId = updateBusiness.bind(null, business.id);
@@ -53,11 +40,15 @@ export function EditBusinessForm({ business }: { business: Business }) {
   const [bookingCtaLabel, setBookingCtaLabel] = useState(business.booking_cta_label ?? "");
   const [customerAiEnabled, setCustomerAiEnabled] = useState(business.customer_ai_enabled ?? false);
 
-  function applyPreset(preset: Preset) {
-    setThemeColor(preset.themeColor);
-    setFontFamily(preset.fontFamily);
-    setButtonStyle(preset.buttonStyle);
+  function applyTemplate(template: DesignTemplate) {
+    setThemeColor(template.themeColor);
+    setBackgroundColor(template.backgroundColor);
+    setFontFamily(template.fontFamily);
+    setButtonStyle(template.buttonStyle);
   }
+
+  const recommendedTemplates = DESIGN_TEMPLATES.filter((t) => t.businessTypes.includes(businessType));
+  const otherTemplates = DESIGN_TEMPLATES.filter((t) => !t.businessTypes.includes(businessType));
 
   function toggleSectionVisible(id: string) {
     setSections((prev) => prev.map((s) => (s.id === id ? { ...s, visible: !s.visible } : s)));
@@ -173,29 +164,70 @@ export function EditBusinessForm({ business }: { business: Business }) {
               onPreviewChange={setCoverPreview}
             />
 
-            <div className="space-y-2">
-              <Label>Hazır Temalar</Label>
-              <div className="flex flex-wrap gap-2">
-                {PRESETS.map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => applyPreset(preset)}
-                    className="flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs hover:bg-accent"
-                  >
-                    <span
-                      className="h-3 w-3 rounded-full"
-                      style={{ backgroundColor: preset.themeColor }}
-                      aria-hidden
-                    />
-                    {preset.label}
-                  </button>
-                ))}
+            <div className="space-y-3">
+              <div>
+                <Label>Şablonlar</Label>
+                <p className="text-xs text-muted-foreground">
+                  Bir şablona tıklamak tema rengi, arka plan, yazı tipi ve buton şeklini birlikte ayarlar — istersen
+                  aşağıdan tek tek de değiştirebilirsin.
+                </p>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Bir temaya tıklamak renk, yazı tipi ve buton şeklini birlikte ayarlar — istersen aşağıdan tek tek de
-                değiştirebilirsin.
-              </p>
+
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-muted-foreground">Sana Önerilen</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {recommendedTemplates.map((template) => (
+                    <button
+                      key={template.id}
+                      type="button"
+                      onClick={() => applyTemplate(template)}
+                      className="flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs hover:bg-accent"
+                    >
+                      <span className="flex shrink-0 -space-x-1.5">
+                        <span
+                          className="h-4 w-4 rounded-full border border-background"
+                          style={{ backgroundColor: template.themeColor }}
+                          aria-hidden
+                        />
+                        <span
+                          className="h-4 w-4 rounded-full border border-background"
+                          style={{ backgroundColor: template.backgroundColor }}
+                          aria-hidden
+                        />
+                      </span>
+                      {template.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-medium text-muted-foreground">Diğer Şablonlar</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {otherTemplates.map((template) => (
+                    <button
+                      key={template.id}
+                      type="button"
+                      onClick={() => applyTemplate(template)}
+                      className="flex items-center gap-2 rounded-md border px-3 py-2 text-left text-xs hover:bg-accent"
+                    >
+                      <span className="flex shrink-0 -space-x-1.5">
+                        <span
+                          className="h-4 w-4 rounded-full border border-background"
+                          style={{ backgroundColor: template.themeColor }}
+                          aria-hidden
+                        />
+                        <span
+                          className="h-4 w-4 rounded-full border border-background"
+                          style={{ backgroundColor: template.backgroundColor }}
+                          aria-hidden
+                        />
+                      </span>
+                      {template.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
             <div className="space-y-2">
