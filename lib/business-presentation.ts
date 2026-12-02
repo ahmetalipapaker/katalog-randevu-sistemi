@@ -23,7 +23,9 @@ export function getBrandStyle(themeColor: string | null | undefined): CSSPropert
     h = Math.round(h * 60);
     if (h < 0) h += 360;
   }
-  const hsl = `${h} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`;
+  const sPct = Math.round(s * 100);
+  const lPct = Math.round(l * 100);
+  const hsl = `${h} ${sPct}% ${lPct}%`;
 
   const toLinear = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   const luminance = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
@@ -34,6 +36,8 @@ export function getBrandStyle(themeColor: string | null | undefined): CSSPropert
     "--primary": hsl,
     "--ring": hsl,
     "--primary-foreground": foreground,
+    "--accent": `${h} ${Math.min(sPct, 70)}% 94%`,
+    "--accent-foreground": `${h} ${sPct}% ${Math.min(lPct, 28)}%`,
   } as CSSProperties;
 }
 

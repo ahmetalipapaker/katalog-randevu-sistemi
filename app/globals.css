@@ -4,24 +4,26 @@
 
 @layer base {
   :root {
-    --background: 348 20% 98.5%;
-    --foreground: 348 15% 11%;
+    /* Neutral base; --primary/--ring/--accent* are re-pointed at the
+       business's own theme color by getBrandStyle(). Wine is the fallback. */
+    --background: 60 9% 97%;
+    --foreground: 240 6% 10%;
     --card: 0 0% 100%;
-    --card-foreground: 348 15% 11%;
+    --card-foreground: 240 6% 10%;
     --primary: 348 55% 32%;
     --primary-foreground: 0 0% 98%;
-    --secondary: 348 25% 95%;
-    --secondary-foreground: 348 25% 18%;
-    --muted: 348 15% 95.5%;
-    --muted-foreground: 348 8% 45%;
-    --accent: 348 35% 93%;
-    --accent-foreground: 348 60% 28%;
+    --secondary: 60 5% 94%;
+    --secondary-foreground: 240 6% 10%;
+    --muted: 60 5% 95%;
+    --muted-foreground: 240 4% 46%;
+    --accent: 348 35% 94%;
+    --accent-foreground: 348 55% 28%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 348 15% 89%;
-    --input: 348 15% 87%;
+    --border: 60 6% 89%;
+    --input: 60 5% 85%;
     --ring: 348 55% 32%;
-    --radius: 0.5rem;
+    --radius: 0.625rem;
   }
 
   .dark {
@@ -66,11 +68,31 @@
 }
 
 /* Decorative page-title banner (components/dashboard/PageHeader.tsx): solid
-   wine fading into a halftone dot pattern, clear of the text on the left. */
+   brand color fading into a halftone dot pattern, clear of the text on the left. */
 .header-pattern {
-  /* Solid wine throughout (never fades to the light page background), so
-     white title text always has reliable contrast no matter how long it runs. */
-  background: linear-gradient(100deg, hsl(348 65% 22%) 0%, hsl(var(--primary)) 55%, hsl(var(--primary)) 100%);
+  /* Solid brand color throughout (never fades to the light page background), so
+     the title text always has reliable contrast no matter how long it runs. */
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, hsl(var(--primary)) 72%, black) 0%,
+    hsl(var(--primary)) 55%,
+    hsl(var(--primary)) 100%
+  );
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.page-enter {
+  animation: page-enter 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
 }
 .header-pattern::before {
   content: "";

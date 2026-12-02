@@ -15,97 +15,152 @@ import {
   BarChart3,
   Menu,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { BusinessType } from "@/lib/types/database";
+import type { BusinessPlan, BusinessType } from "@/lib/types/database";
 
-const baseLinks = [
-  { href: "/dashboard/kilavuz", label: "Kullanım Kılavuzu", icon: Compass },
-  { href: "/dashboard", label: "Genel Bakış", icon: LayoutDashboard },
-  { href: "/dashboard/catalog", label: "Katalog Yönetimi", icon: BookOpen },
-  { href: "/dashboard/asistan", label: "AI Asistan", icon: Sparkles },
-];
+type NavLink = { href: string; label: string; icon: LucideIcon };
 
-const staffLink = { href: "/dashboard/staff", label: "Çalışanlar", icon: Users };
+const PLAN_LABELS: Record<BusinessPlan, string> = {
+  deneme: "Deneme sürümü",
+  temel: "Temel plan",
+  pro: "Pro plan",
+};
 
-const trailingLinks = [
-  { href: "/dashboard/appointments", label: "Randevular", icon: CalendarDays },
-  { href: "/dashboard/analiz", label: "Analiz", icon: BarChart3 },
-  { href: "/dashboard/settings", label: "Ayarlar", icon: Settings },
-  { href: "/dashboard/planlarim", label: "Planlarım", icon: CreditCard },
-];
+function getGroups(businessType: BusinessType | null): { title: string; links: NavLink[] }[] {
+  return [
+    {
+      title: "İşletme",
+      links: [
+        { href: "/dashboard", label: "Genel Bakış", icon: LayoutDashboard },
+        { href: "/dashboard/catalog", label: "Katalog Yönetimi", icon: BookOpen },
+        { href: "/dashboard/appointments", label: "Randevular", icon: CalendarDays },
+        ...(businessType === "barber" ? [{ href: "/dashboard/staff", label: "Çalışanlar", icon: Users }] : []),
+      ],
+    },
+    {
+      title: "Büyüme",
+      links: [
+        { href: "/dashboard/analiz", label: "Analiz", icon: BarChart3 },
+        { href: "/dashboard/asistan", label: "AI Asistan", icon: Sparkles },
+      ],
+    },
+    {
+      title: "Hesap",
+      links: [
+        { href: "/dashboard/settings", label: "Ayarlar", icon: Settings },
+        { href: "/dashboard/planlarim", label: "Planlarım", icon: CreditCard },
+        { href: "/dashboard/kilavuz", label: "Kullanım Kılavuzu", icon: Compass },
+      ],
+    },
+  ];
+}
+
+export interface SidebarBusiness {
+  name: string;
+  logoUrl: string | null;
+  plan: BusinessPlan;
+}
 
 export function Sidebar({
   businessType,
+  business,
   newAppointmentsCount = 0,
 }: {
   businessType: BusinessType | null;
+  business: SidebarBusiness | null;
   newAppointmentsCount?: number;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const links = [...baseLinks, ...(businessType === "barber" ? [staffLink] : []), ...trailingLinks];
+  const groups = getGroups(businessType);
 
-  function renderLinks(onNavigate?: () => void) {
-    return links.map(({ href, label, icon: Icon }) => {
-      const active = pathname === href;
-      return (
-        <Link
-          key={href}
-          href={href}
-          onClick={onNavigate}
-          className={cn(
-            "flex items-center gap-2 rounded-md border-l-2 px-3 py-2 text-sm font-medium transition-colors",
-            active
-              ? "border-primary bg-accent text-primary"
-              : "border-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-          )}
-        >
-          <Icon className="h-4 w-4" />
-          {label}
-          {href === "/dashboard/appointments" && newAppointmentsCount > 0 && (
-            <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-destructive-foreground">
-              {newAppointmentsCount > 9 ? "9+" : newAppointmentsCount}
-            </span>
-          )}
-        </Link>
-      );
-    });
+  const identity = (
+    <div className="flex min-w-0 items-center gap-2.5">
+      {business?.logoUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- arbitrary stored URL, not next/image's allowlisted domains
+        <img src={business.logoUrl} alt="" className="h-8 w-8 shrink-0 rounded-lg object-cover" />
+      ) : (
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-semibold text-primary-foreground">
+          {(business?.name ?? "P").charAt(0).toLocaleUpperCase("tr")}
+        </div>
+      )}
+      <div className="min-w-0">
+        <p className="truncate text-sm font-medium text-white">{business?.name ?? "Panel"}</p>
+        {business && <p className="truncate text-xs text-zinc-400">{PLAN_LABELS[business.plan]}</p>}
+      </div>
+    </div>
+  );
+
+  function renderNav(onNavigate?: () => void) {
+    return groups.map((group) => (
+      <div key={group.title} className="space-y-0.5">
+        <p className="px-3 pb-1 pt-4 text-[11px] font-medium uppercase tracking-wider text-zinc-500">{group.title}</p>
+        {group.links.map(({ href, label, icon: Icon }) => {
+          const active = pathname === href;
+          return (
+            <Link
+              key={href}
+              href={href}
+              onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                active ? "bg-white/10 text-white" : "text-zinc-400 hover:bg-white/5 hover:text-white"
+              )}
+            >
+              {active && <span aria-hidden className="absolute -left-3 bottom-2 top-2 w-[3px] rounded-r bg-primary" />}
+              <Icon className="h-4 w-4 shrink-0" />
+              {label}
+              {href === "/dashboard/appointments" && newAppointmentsCount > 0 && (
+                <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
+                  {newAppointmentsCount > 9 ? "9+" : newAppointmentsCount}
+                </span>
+              )}
+            </Link>
+          );
+        })}
+      </div>
+    ));
   }
 
   return (
     <>
-      <div className="flex items-center justify-between border-b p-4 lg:hidden">
-        <span className="text-sm font-semibold">Menü</span>
+      <div className="flex items-center justify-between gap-3 bg-zinc-900 px-4 py-3 lg:hidden">
+        {identity}
         <button
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Menüyü aç"
-          className="rounded-md p-1.5 hover:bg-accent"
+          className="rounded-lg p-1.5 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
         >
           <Menu className="h-5 w-5" />
         </button>
       </div>
 
-      <nav className="hidden w-56 shrink-0 flex-col gap-1 border-r p-4 lg:flex">{renderLinks()}</nav>
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto bg-zinc-900 px-3 py-5 lg:flex">
+        <div className="px-1 pb-2">{identity}</div>
+        <nav>{renderNav()}</nav>
+      </aside>
 
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} aria-hidden />
-          <nav className="absolute left-0 top-0 flex h-full w-64 flex-col gap-1 bg-background p-4 shadow-lg">
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-sm font-semibold">Menü</span>
+          <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} aria-hidden />
+          <aside className="absolute left-0 top-0 flex h-full w-64 flex-col overflow-y-auto bg-zinc-900 px-3 py-5 shadow-xl">
+            <div className="flex items-center justify-between gap-2 px-1 pb-2">
+              {identity}
               <button
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Menüyü kapat"
-                className="rounded-md p-1.5 hover:bg-accent"
+                className="rounded-lg p-1.5 text-zinc-300 transition-colors hover:bg-white/10 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            {renderLinks(() => setOpen(false))}
-          </nav>
+            <nav>{renderNav(() => setOpen(false))}</nav>
+          </aside>
         </div>
       )}
     </>
