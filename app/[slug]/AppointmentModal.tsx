@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { getBrandStyle, getButtonRadiusClass } from "@/lib/business-presentation";
+import { getHoursForDate, getWorkingHours } from "@/lib/working-hours";
 import { getAvailableSlots, createBooking, type BookingActionState } from "@/lib/actions/public-booking";
 import type { Business, ServiceOrItem, Staff } from "@/lib/types/database";
 
@@ -18,8 +19,11 @@ interface AppointmentModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
+// The customer's local date; toISOString() would give UTC's date, which is
+// still "yesterday" between 00:00 and 03:00 in Turkey.
 function todayISO() {
-  return new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 }
 
 const initialState: BookingActionState = { error: null };
@@ -191,7 +195,11 @@ export function AppointmentModal({ business, items, staff, open, onOpenChange }:
             {isLoadingSlots ? (
               <p className="text-sm text-muted-foreground">Uygun saatler yükleniyor...</p>
             ) : slots.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Bu tarihte uygun saat yok.</p>
+              <p className="text-sm text-muted-foreground">
+                {getHoursForDate(getWorkingHours(business.working_hours), date)
+                  ? "Bu tarihte uygun saat yok."
+                  : "Bu gün kapalıyız. Başka bir tarih seçebilirsin."}
+              </p>
             ) : (
               <div className="grid grid-cols-4 gap-2">
                 {slots.map((slot) => (

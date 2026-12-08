@@ -74,7 +74,7 @@ export default async function GuidePage() {
       icon: Settings,
       title: "Ayarlar",
       description:
-        "İşletme adını, logonu, kapak fotoğrafını, renklerini ve yazı tipini buradan değiştirirsin. Hazır şablonlardan birine tıklarsan hepsi tek seferde ayarlanır. Sağdaki önizlemede sonucu kaydetmeden görürsün.",
+        "İşletme adını, logonu, renklerini, yazı tipini ve çalışma saatlerini buradan değiştirirsin. Müşteriler sadece açık olduğun saatlere rezervasyon yapabilir. Hazır şablonlardan birine tıklarsan görünüm tek seferde ayarlanır.",
     },
     {
       icon: QrCode,

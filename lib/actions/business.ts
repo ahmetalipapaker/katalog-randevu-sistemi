@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { uploadImage, deleteBusinessMedia } from "@/lib/storage";
 import { CATEGORY_PRESETS } from "@/lib/business-categories";
+import { validateWorkingHours, type WorkingHours } from "@/lib/working-hours";
 import type { BusinessType, BusinessUpdate, ButtonStyle, FontChoice, SectionConfig } from "@/lib/types/database";
 
 const VALID_FONTS: FontChoice[] = ["inter", "playfair", "caveat", "poppins"];
@@ -127,6 +128,16 @@ export async function updateBusiness(
     return { error: "Arka plan rengi #RRGGBB formatında olmalı (örn. #f5f5f4)." };
   }
 
+  let workingHours: WorkingHours | null = null;
+  try {
+    workingHours = validateWorkingHours(JSON.parse(String(formData.get("working_hours") ?? "")));
+  } catch {
+    workingHours = null;
+  }
+  if (!workingHours) {
+    return { error: "Çalışma saatlerinde her açık gün için kapanış, açılıştan sonra olmalı." };
+  }
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -164,6 +175,7 @@ export async function updateBusiness(
     category: trimmedOrNull(formData.get("category")),
     catalog_label: trimmedOrNull(formData.get("catalog_label")),
     booking_cta_label: trimmedOrNull(formData.get("booking_cta_label")),
+    working_hours: workingHours,
   };
 
   const logoFile = formData.get("logo_file");

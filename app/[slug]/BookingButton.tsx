@@ -4,12 +4,10 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { getButtonRadiusClass } from "@/lib/business-presentation";
 import { getBookingCtaLabel } from "@/lib/business-categories";
-import { CLOSE_TIME_MINUTES, SLOT_STEP_MINUTES } from "@/lib/availability";
+import { SLOT_STEP_MINUTES, getHoursForJsDay, getWorkingHours, timeToMinutes } from "@/lib/working-hours";
 import { cn } from "@/lib/utils";
 import { AppointmentModal } from "./AppointmentModal";
 import type { Business, ServiceOrItem, Staff } from "@/lib/types/database";
-
-const closeLabel = `${String(Math.floor(CLOSE_TIME_MINUTES / 60)).padStart(2, "0")}:${String(CLOSE_TIME_MINUTES % 60).padStart(2, "0")}`;
 
 export function BookingButton({
   business,
@@ -28,12 +26,15 @@ export function BookingButton({
   useEffect(() => {
     const now = new Date();
     const minutes = now.getHours() * 60 + now.getMinutes();
-    setAvailability(
-      minutes < CLOSE_TIME_MINUTES - SLOT_STEP_MINUTES
-        ? `Bugün ${closeLabel}'a kadar saat seçebilirsin`
-        : "Bugün için saatler doldu, yarına ayırtabilirsin"
-    );
-  }, []);
+    const today = getHoursForJsDay(getWorkingHours(business.working_hours), now.getDay());
+    if (!today) {
+      setAvailability("Bugün kapalıyız, başka bir gün seçebilirsin");
+    } else if (minutes < timeToMinutes(today.close) - SLOT_STEP_MINUTES) {
+      setAvailability(`Bugün ${today.open}–${today.close} arası açığız`);
+    } else {
+      setAvailability("Bugün için saatler doldu, başka bir gün seçebilirsin");
+    }
+  }, [business.working_hours]);
 
   if (items.length === 0) return null;
 

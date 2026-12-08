@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { format } from "date-fns";
+import { getHoursForDate, getWorkingHours, nowInIstanbul } from "@/lib/working-hours";
 import { getCurrentBusiness } from "@/lib/data/business";
 import { getAppointmentsForDate } from "@/lib/data/appointments";
 import { getNewCommentCount } from "@/lib/data/comments";
@@ -23,7 +23,9 @@ export default async function DashboardPage() {
   if (!business) redirect("/dashboard/kilavuz");
 
   const supabase = await createClient();
-  const todayDate = format(new Date(), "yyyy-MM-dd");
+  // Istanbul's date, not the server's: on a UTC server, 00:00–03:00 in Turkey is still "yesterday".
+  const todayDate = nowInIstanbul().date;
+  const todayHours = getHoursForDate(getWorkingHours(business.working_hours), todayDate);
   const [
     {
       data: { user },
@@ -90,6 +92,7 @@ export default async function DashboardPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <TodayTimeline
+            hours={todayHours}
             appointments={activeToday.map((a) => ({
               id: a.id,
               start: a.appointment_time,

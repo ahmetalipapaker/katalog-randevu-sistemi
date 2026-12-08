@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { generateAvailableSlots } from "@/lib/availability";
+import { generateAvailableSlots, isBookableTime } from "@/lib/availability";
+import { SLOT_STEP_MINUTES, getHoursForDate, getWorkingHours } from "@/lib/working-hours";
 
 export interface BookingInput {
   businessId: string;
@@ -38,10 +39,14 @@ export async function getAvailableSlots(
     .neq("status", "cancelled");
   query = staffId ? query.eq("staff_id", staffId) : query.is("staff_id", null);
 
-  const { data } = await query;
+  const [{ data }, { data: business }] = await Promise.all([
+    query,
+    supabase.from("businesses").select("working_hours").eq("id", businessId).maybeSingle(),
+  ]);
 
   return generateAvailableSlots({
     date,
+    dayHours: getHoursForDate(getWorkingHours(business?.working_hours), date),
     durationMinutes,
     checkOverlap,
     existingAppointments: data ?? [],
@@ -66,6 +71,21 @@ export async function createBooking(input: BookingInput): Promise<BookingActionS
   const appointmentId = crypto.randomUUID();
 
   const supabase = await createClient();
+
+  const [{ data: business }, { data: service }] = await Promise.all([
+    supabase.from("businesses").select("working_hours").eq("id", input.businessId).maybeSingle(),
+    input.serviceId
+      ? supabase.from("services_or_items").select("duration_minutes").eq("id", input.serviceId).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  // A missing row or column falls back to the default hours; an unknown
+  // business id is still rejected by the appointments foreign key below.
+  const dayHours = getHoursForDate(getWorkingHours(business?.working_hours), input.date);
+  const durationMinutes = service?.duration_minutes ?? SLOT_STEP_MINUTES;
+  if (!isBookableTime(input.date, input.time, dayHours, durationMinutes)) {
+    return { error: "Bu saat artık seçilemiyor, lütfen listeden başka bir saat seçin." };
+  }
+
   const { error } = await supabase.from("appointments").insert({
     id: appointmentId,
     business_id: input.businessId,

@@ -12,6 +12,8 @@ import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { ImageUploadField } from "./ImageUploadField";
 import { PublicPagePreview } from "./PublicPagePreview";
+import { WorkingHoursEditor } from "./WorkingHoursEditor";
+import { getWorkingHours } from "@/lib/working-hours";
 import { FONT_OPTIONS } from "@/lib/fonts";
 import { BUTTON_STYLE_OPTIONS, SECTION_LABELS, getSectionConfig } from "@/lib/business-presentation";
 import { DESIGN_TEMPLATES, type DesignTemplate } from "@/lib/design-templates";
@@ -129,6 +131,8 @@ export function EditBusinessForm({ business }: { business: Business }) {
                 onChange={(e) => setBookingCtaLabel(e.target.value)}
               />
             </div>
+
+            <WorkingHoursEditor initial={getWorkingHours(business.working_hours)} />
 
             <div className="flex items-start justify-between gap-4 rounded-md border p-3">
               <div className="space-y-1">

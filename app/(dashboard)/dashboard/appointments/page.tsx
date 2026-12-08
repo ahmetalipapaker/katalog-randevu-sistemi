@@ -3,6 +3,7 @@ import Link from "next/link";
 import { format, addDays, parseISO } from "date-fns";
 import { getCurrentBusiness } from "@/lib/data/business";
 import { getAppointmentsForDate } from "@/lib/data/appointments";
+import { nowInIstanbul } from "@/lib/working-hours";
 import { DatePicker } from "@/components/appointments/DatePicker";
 import { AppointmentRow } from "@/components/appointments/AppointmentRow";
 import { buttonVariants } from "@/components/ui/button";
@@ -10,7 +11,7 @@ import { PageHeader } from "@/components/dashboard/PageHeader";
 import { cn } from "@/lib/utils";
 
 function todayISO() {
-  return format(new Date(), "yyyy-MM-dd");
+  return nowInIstanbul().date;
 }
 
 export default async function AppointmentsPage({

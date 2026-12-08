@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import { CLOSE_TIME_MINUTES, OPEN_TIME_MINUTES, SLOT_STEP_MINUTES, timeStringToMinutes } from "@/lib/availability";
+import { DEFAULT_WORKING_HOURS, SLOT_STEP_MINUTES, timeToMinutes, type DayHours } from "@/lib/working-hours";
 import type { AppointmentStatus } from "@/lib/types/database";
 
 export interface TimelineAppointment {
@@ -17,7 +17,13 @@ function formatHour(minutes: number) {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:00`;
 }
 
-export function TodayTimeline({ appointments }: { appointments: TimelineAppointment[] }) {
+export function TodayTimeline({
+  appointments,
+  hours,
+}: {
+  appointments: TimelineAppointment[];
+  hours: DayHours;
+}) {
   const [nowMinutes, setNowMinutes] = useState<number | null>(null);
 
   // Read the clock only after mount: the server may run in another time zone,
@@ -33,13 +39,21 @@ export function TodayTimeline({ appointments }: { appointments: TimelineAppointm
   }, []);
 
   const blocks = appointments.map((a) => {
-    const start = timeStringToMinutes(a.start);
-    const end = a.end ? timeStringToMinutes(a.end) : start + SLOT_STEP_MINUTES;
+    const start = timeToMinutes(a.start);
+    const end = a.end ? timeToMinutes(a.end) : start + SLOT_STEP_MINUTES;
     return { ...a, startMin: start, endMin: Math.max(end, start + 15) };
   });
 
-  const rangeStart = Math.min(OPEN_TIME_MINUTES, ...blocks.map((b) => Math.floor(b.startMin / 60) * 60));
-  const rangeEnd = Math.max(CLOSE_TIME_MINUTES, ...blocks.map((b) => Math.ceil(b.endMin / 60) * 60));
+  // Closed days still draw the default window, so bookings made earlier stay visible.
+  const dayWindow = hours ?? DEFAULT_WORKING_HOURS.mon!;
+  const rangeStart = Math.min(
+    Math.floor(timeToMinutes(dayWindow.open) / 60) * 60,
+    ...blocks.map((b) => Math.floor(b.startMin / 60) * 60)
+  );
+  const rangeEnd = Math.max(
+    Math.ceil(timeToMinutes(dayWindow.close) / 60) * 60,
+    ...blocks.map((b) => Math.ceil(b.endMin / 60) * 60)
+  );
   const span = rangeEnd - rangeStart;
   const pct = (m: number) => ((m - rangeStart) / span) * 100;
 
@@ -58,8 +72,9 @@ export function TodayTimeline({ appointments }: { appointments: TimelineAppointm
   const laneCount = Math.max(1, laneEnds.length);
   const laneHeight = 100 / laneCount;
 
+  const markStep = span > 12 * 60 ? 180 : 120;
   const hourMarks: number[] = [];
-  for (let m = rangeStart; m <= rangeEnd; m += 120) hourMarks.push(m);
+  for (let m = rangeStart; m <= rangeEnd; m += markStep) hourMarks.push(m);
 
   return (
     <div>
@@ -114,6 +129,7 @@ export function TodayTimeline({ appointments }: { appointments: TimelineAppointm
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-0.5 rounded-full bg-destructive" aria-hidden /> Şu an
         </span>
+        {!hours && <span className="ml-auto font-medium">Bugün kapalısın</span>}
       </div>
     </div>
   );

@@ -1,6 +1,8 @@
 // Hand-written to match supabase/schema.sql. Once the Supabase CLI is
 // wired up, this can be replaced with `supabase gen types typescript`.
 
+import type { WorkingHours } from "@/lib/working-hours";
+
 export type BusinessType = "cafe" | "barber";
 export type BusinessPlan = "deneme" | "temel" | "pro";
 export type AppointmentStatus = "pending" | "confirmed" | "cancelled";
@@ -36,6 +38,7 @@ export type Business = {
   trial_ends_at: string;
   customer_ai_enabled: boolean;
   is_test_account: boolean;
+  working_hours: WorkingHours | null;
   created_at: string;
 };
 
@@ -114,6 +117,7 @@ export type BusinessInsert = {
   booking_cta_label?: string | null;
   business_type: BusinessType;
   customer_ai_enabled?: boolean;
+  working_hours?: WorkingHours | null;
 };
 export type BusinessUpdate = Partial<Omit<BusinessInsert, "owner_id" | "slug">>;
 

@@ -38,6 +38,7 @@ create table public.businesses (
   trial_ends_at    timestamptz not null default (now() + interval '7 days'),
   customer_ai_enabled boolean not null default false, -- owner opt-in; updateBusiness() rejects turning this on outside the pro plan
   is_test_account  boolean not null default false, -- set by redeem_promo_code() on an 'admin' code redemption; exempts this business from trial expiry
+  working_hours    jsonb, -- {"mon": {"open": "09:00", "close": "19:00"}, ..., "sun": null}; null day = closed, null column = 09:00–19:00 every day (lib/working-hours.ts)
   created_at       timestamptz not null default now()
 );
 
