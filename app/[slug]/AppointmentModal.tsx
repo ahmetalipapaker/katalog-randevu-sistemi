@@ -108,7 +108,7 @@ export function AppointmentModal({ business, items, staff, open, onOpenChange }:
           <DialogHeader>
             <DialogTitle>{isBarber ? "Randevunuz Alındı" : "Rezervasyonunuz Alındı"}</DialogTitle>
             <DialogDescription>
-              Onaylanıp onaylanmadığını aşağıdaki linkten takip edebilirsin; işletme sana WhatsApp'tan da haber
+              Onaylanıp onaylanmadığını aşağıdaki linkten takip edebilirsin; işletme sana WhatsApp&apos;tan da haber
               verebilir. Linki kaydet: plan değişirse oradan iptal edebilirsin (saatine 24 saatten fazla varken).
             </DialogDescription>
           </DialogHeader>
