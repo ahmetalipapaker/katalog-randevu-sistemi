@@ -64,7 +64,12 @@ export default async function AppointmentsPage({
           <p className="px-4 py-6 text-sm text-muted-foreground">Bu tarihte randevu yok.</p>
         )}
         {active.map((appointment) => (
-          <AppointmentRow key={appointment.id} appointment={appointment} />
+          <AppointmentRow
+                key={appointment.id}
+                appointment={appointment}
+                businessName={business.name}
+                isAppointment={business.business_type === "barber"}
+              />
         ))}
       </div>
 
@@ -73,7 +78,12 @@ export default async function AppointmentsPage({
           <h2 className="mb-2 text-sm font-medium text-muted-foreground">İptal Edilenler</h2>
           <div className="divide-y rounded-lg border opacity-60">
             {cancelled.map((appointment) => (
-              <AppointmentRow key={appointment.id} appointment={appointment} />
+              <AppointmentRow
+                key={appointment.id}
+                appointment={appointment}
+                businessName={business.name}
+                isAppointment={business.business_type === "barber"}
+              />
             ))}
           </div>
         </div>

@@ -104,7 +104,12 @@ export default async function DashboardPage() {
           {activeToday.length > 0 && (
             <div className="-mx-6 divide-y border-t">
               {activeToday.map((appointment) => (
-                <AppointmentRow key={appointment.id} appointment={appointment} />
+                <AppointmentRow
+                key={appointment.id}
+                appointment={appointment}
+                businessName={business.name}
+                isAppointment={business.business_type === "barber"}
+              />
               ))}
             </div>
           )}
