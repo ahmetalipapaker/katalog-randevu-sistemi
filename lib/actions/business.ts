@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { uploadImage, deleteBusinessMedia } from "@/lib/storage";
 import { CATEGORY_PRESETS } from "@/lib/business-categories";
 import { validateWorkingHours, type WorkingHours } from "@/lib/working-hours";
+import { isShortMapsLink, normalizeMapsUrl } from "@/lib/maps";
 import type { BusinessType, BusinessUpdate, ButtonStyle, FontChoice, SectionConfig } from "@/lib/types/database";
 
 const VALID_FONTS: FontChoice[] = ["inter", "playfair", "caveat", "poppins"];
@@ -26,6 +27,21 @@ function parseSectionOrder(value: FormDataEntryValue | null): SectionConfig[] | 
     return Array.isArray(parsed) ? parsed : null;
   } catch {
     return null;
+  }
+}
+
+// Share links (maps.app.goo.gl/…) only reveal the place's coordinates after
+// a redirect, so it is followed once here and the full link is stored.
+// If Google is slow or answers oddly, the short link is kept as is.
+async function resolveMapsUrl(url: string): Promise<string> {
+  if (!isShortMapsLink(url)) return url;
+  try {
+    const res = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(4000) });
+    const location = res.headers.get("location");
+    const resolved = location ? normalizeMapsUrl(new URL(location, url).toString()) : null;
+    return resolved ?? url;
+  } catch {
+    return url;
   }
 }
 
@@ -128,6 +144,12 @@ export async function updateBusiness(
     return { error: "Arka plan rengi #RRGGBB formatında olmalı (örn. #f5f5f4)." };
   }
 
+  const mapsUrlRaw = (formData.get("maps_url") as string | null)?.trim();
+  const mapsUrl = normalizeMapsUrl(mapsUrlRaw);
+  if (mapsUrlRaw && !mapsUrl) {
+    return { error: "Google Maps linki tanınmadı. Google Maps'te işletmeni açıp Paylaş > Bağlantıyı kopyala ile aldığın linki yapıştır." };
+  }
+
   let workingHours: WorkingHours | null = null;
   try {
     workingHours = validateWorkingHours(JSON.parse(String(formData.get("working_hours") ?? "")));
@@ -169,6 +191,8 @@ export async function updateBusiness(
     about_text: trimmedOrNull(formData.get("about_text")),
     instagram_url: trimmedOrNull(formData.get("instagram_url")),
     whatsapp_number: trimmedOrNull(formData.get("whatsapp_number")),
+    address: trimmedOrNull(formData.get("address")),
+    maps_url: mapsUrl ? await resolveMapsUrl(mapsUrl) : null,
     font_family: parseFontChoice(formData.get("font_family")),
     button_style: parseButtonStyle(formData.get("button_style")),
     section_order: parseSectionOrder(formData.get("section_order")),

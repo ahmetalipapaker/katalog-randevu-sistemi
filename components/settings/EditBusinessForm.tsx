@@ -32,6 +32,8 @@ export function EditBusinessForm({ business }: { business: Business }) {
   const [aboutText, setAboutText] = useState(business.about_text ?? "");
   const [instagramUrl, setInstagramUrl] = useState(business.instagram_url ?? "");
   const [whatsappNumber, setWhatsappNumber] = useState(business.whatsapp_number ?? "");
+  const [address, setAddress] = useState(business.address ?? "");
+  const [mapsUrl, setMapsUrl] = useState(business.maps_url ?? "");
   const [logoPreview, setLogoPreview] = useState<string | null>(business.logo_url);
   const [coverPreview, setCoverPreview] = useState<string | null>(business.cover_image_url);
   const [fontFamily, setFontFamily] = useState<FontChoice | "">(business.font_family ?? "");
@@ -344,6 +346,33 @@ export function EditBusinessForm({ business }: { business: Business }) {
             </div>
 
             <div className="space-y-2">
+              <Label htmlFor="address">Adres</Label>
+              <Textarea
+                id="address"
+                name="address"
+                rows={2}
+                placeholder="Mahalle, cadde, no, ilçe / il"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="maps_url">Google Maps Linki</Label>
+              <Input
+                id="maps_url"
+                name="maps_url"
+                inputMode="url"
+                placeholder="https://maps.app.goo.gl/..."
+                value={mapsUrl}
+                onChange={(e) => setMapsUrl(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Google Maps&apos;te işletmeni aç, Paylaş &gt; Bağlantıyı kopyala de ve buraya yapıştır. Müşterinin
+                &quot;Yol Tarifi&quot; butonu tam bu noktaya götürür. Link yoksa adres kullanılır.
+              </p>
+            </div>
+
+            <div className="space-y-2">
               <Label>Bölüm Sırası ve Görünürlüğü</Label>
               <div className="space-y-1">
                 {sections.map((section, index) => (
@@ -405,6 +434,8 @@ export function EditBusinessForm({ business }: { business: Business }) {
           aboutText={aboutText}
           instagramUrl={instagramUrl}
           whatsappNumber={whatsappNumber}
+          address={address}
+          hasDirections={Boolean(address.trim() || mapsUrl.trim())}
           fontFamily={fontFamily || null}
           buttonStyle={buttonStyle}
           sections={sections}

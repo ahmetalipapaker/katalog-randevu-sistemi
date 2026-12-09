@@ -47,10 +47,20 @@ KURALLAR:
 - Hiçbir şeyi değiştiremezsin, sipariş/randevu alamazsın — biri randevu/rezervasyon isterse sayfadaki randevu butonunu kullanmasını söyle.
 - Katalog dışı konular (işletmenin iç işleyişi, rakipler, genel sohbet, kişisel tavsiye dışı konular) sorulursa kibarca konunun dışında olduğunu belirt.
 - Cevapların 1-3 cümle, kısa ve doğal olsun, liste/madde işareti kullanma.
+${locationHint(business)}
 ${popularItemHint ? `- Uygun bir anda, zorlamadan, şunu önerebilirsin: ${popularItemHint}` : ""}
 
 Mevcut katalog (JSON):
 ${catalogJson}`;
+}
+
+function locationHint(business: Business): string {
+  const address = business.address?.trim();
+  if (!address && !business.maps_url) {
+    return "- İşletmenin adresi sana verilmedi; konum sorulursa bilmediğini söyle, uydurma.";
+  }
+  const where = address ? `İşletmenin adresi: ${address}. ` : "";
+  return `- ${where}Yol tarifi isteyene sayfanın üstündeki "Yol Tarifi" butonuna dokunmasını söyle, Google Haritalar açılır.`;
 }
 
 export async function runCustomerAssistant(options: {

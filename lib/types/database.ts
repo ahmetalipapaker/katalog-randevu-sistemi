@@ -27,6 +27,8 @@ export type Business = {
   about_text: string | null;
   instagram_url: string | null;
   whatsapp_number: string | null;
+  address: string | null;
+  maps_url: string | null;
   font_family: FontChoice | null;
   button_style: ButtonStyle | null;
   section_order: SectionConfig[] | null;
@@ -109,6 +111,8 @@ export type BusinessInsert = {
   about_text?: string | null;
   instagram_url?: string | null;
   whatsapp_number?: string | null;
+  address?: string | null;
+  maps_url?: string | null;
   font_family?: FontChoice | null;
   button_style?: ButtonStyle | null;
   section_order?: SectionConfig[] | null;

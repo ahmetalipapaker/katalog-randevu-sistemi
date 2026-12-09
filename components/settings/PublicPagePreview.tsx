@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import Image from "next/image";
-import { ImageOff, Instagram, MessageCircle, Share2, Sparkles } from "lucide-react";
+import { ImageOff, Instagram, MapPin, MessageCircle, Navigation, Share2, Sparkles } from "lucide-react";
 import type { BusinessType, ButtonStyle, FontChoice, SectionConfig } from "@/lib/types/database";
 import { getFontOption } from "@/lib/fonts";
 import { getBrandStyle, getButtonRadiusClass, getSectionConfig, getSurfaceStyle } from "@/lib/business-presentation";
@@ -18,6 +18,8 @@ interface PublicPagePreviewProps {
   aboutText: string;
   instagramUrl: string;
   whatsappNumber: string;
+  address?: string;
+  hasDirections?: boolean;
   fontFamily?: FontChoice | null;
   buttonStyle?: ButtonStyle | null;
   sections?: SectionConfig[];
@@ -41,6 +43,8 @@ export function PublicPagePreview({
   aboutText,
   instagramUrl,
   whatsappNumber,
+  address,
+  hasDirections,
   fontFamily,
   buttonStyle,
   sections,
@@ -121,6 +125,23 @@ export function PublicPagePreview({
             .map((s) => (
               <div key={s.id}>{sectionContent[s.id]}</div>
             ))}
+          {hasDirections && (
+            <div className="flex items-center gap-1.5 rounded-lg border bg-card p-1 pl-2">
+              <MapPin className="h-3 w-3 shrink-0 text-primary" />
+              <p className="line-clamp-1 min-w-0 flex-1 text-[10px] text-muted-foreground">
+                {address?.trim() || "Konumumuz Google Haritalar'da"}
+              </p>
+              <span
+                className={cn(
+                  "flex shrink-0 items-center gap-1 bg-primary px-2 py-1 text-[9px] font-medium text-primary-foreground",
+                  getButtonRadiusClass(buttonStyle)
+                )}
+              >
+                <Navigation className="h-2.5 w-2.5" />
+                Yol Tarifi
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="space-y-2 px-3 pb-3 pt-4">

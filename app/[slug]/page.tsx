@@ -1,11 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
 import { notFound } from "next/navigation";
 import Image from "next/image";
-import { Instagram, MessageCircle } from "lucide-react";
+import { Instagram, MapPin, MessageCircle, Navigation } from "lucide-react";
 import { getBusinessBySlug, getPublicCatalog, getPublicLikeCounts, getPublicStaff } from "@/lib/data/public";
 import { cn } from "@/lib/utils";
 import { getFontOption } from "@/lib/fonts";
-import { getBrandStyle, getSectionConfig, getSurfaceStyle } from "@/lib/business-presentation";
+import { getBrandStyle, getButtonRadiusClass, getSectionConfig, getSurfaceStyle } from "@/lib/business-presentation";
+import { buildDirectionsUrl, buildMapEmbedUrl } from "@/lib/maps";
 import { getCatalogLabel } from "@/lib/business-categories";
 import { CategoryGroup } from "./CategoryGroup";
 import { CategoryBrowser } from "./CategoryBrowser";
@@ -51,6 +52,8 @@ export default async function PublicBusinessPage({
   const fontOption = getFontOption(business.font_family);
   const sections = getSectionConfig(business.section_order);
   const catalogLabel = getCatalogLabel(business);
+  const directionsUrl = buildDirectionsUrl(business.address, business.maps_url);
+  const mapEmbedUrl = buildMapEmbedUrl(business.address, business.maps_url);
 
   const sectionContent: Record<string, ReactNode> = {
     about: business.about_text ? <p className="text-sm text-muted-foreground">{business.about_text}</p> : null,
@@ -123,6 +126,37 @@ export default async function PublicBusinessPage({
           .map((s) => (
             <div key={s.id}>{sectionContent[s.id]}</div>
           ))}
+        {directionsUrl && (
+          <div className="overflow-hidden rounded-xl border bg-card">
+            {mapEmbedUrl && (
+              <iframe
+                src={mapEmbedUrl}
+                title={`${business.name} konumu`}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                className="block h-40 w-full border-0 border-b"
+              />
+            )}
+            <div className="flex items-center gap-3 p-2 pl-3">
+              <MapPin className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+              <p className="line-clamp-2 min-w-0 flex-1 text-sm text-muted-foreground">
+                {business.address || "Konumumuz Google Haritalar'da"}
+              </p>
+              <a
+                href={directionsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  "flex shrink-0 items-center gap-1.5 bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-all duration-200 hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  getButtonRadiusClass(business.button_style)
+                )}
+              >
+                <Navigation className="h-4 w-4" aria-hidden />
+                Yol Tarifi
+              </a>
+            </div>
+          </div>
+        )}
       </header>
 
       <main className="space-y-4 px-4 pt-6">
