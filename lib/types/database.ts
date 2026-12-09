@@ -258,6 +258,23 @@ export type ItemReactionInsert = {
   comment?: string | null;
 };
 
+export type PushSubscriptionRow = {
+  id: string;
+  business_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  user_agent: string | null;
+  created_at: string;
+};
+export type PushSubscriptionInsert = {
+  business_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  user_agent?: string | null;
+};
+
 export interface Database {
   public: {
     Tables: {
@@ -272,6 +289,7 @@ export interface Database {
       content_views: TableDefinition<ContentView, ContentViewInsert, Partial<ContentViewInsert>>;
       item_reactions: TableDefinition<ItemReaction, ItemReactionInsert, Partial<ItemReactionInsert>>;
       customer_ai_usage: TableDefinition<CustomerAiUsage, CustomerAiUsage, Partial<CustomerAiUsage>>;
+      push_subscriptions: TableDefinition<PushSubscriptionRow, PushSubscriptionInsert, Partial<PushSubscriptionInsert>>;
     };
     Views: {
       appointment_availability: ViewDefinition<AppointmentAvailabilityRow>;

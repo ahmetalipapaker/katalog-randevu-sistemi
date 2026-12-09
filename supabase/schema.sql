@@ -779,3 +779,40 @@ create policy "Owners can delete their business media"
         and b.owner_id = auth.uid()
     )
   );
+
+-- Telefon bildirimleri: işletme sahibinin cihazları (bkz. 2026-12-09-push-subscriptions.sql).
+create table public.push_subscriptions (
+  id          uuid primary key default gen_random_uuid(),
+  business_id uuid not null references public.businesses(id) on delete cascade,
+  endpoint    text not null unique,
+  p256dh      text not null,
+  auth        text not null,
+  user_agent  text,
+  created_at  timestamptz not null default now()
+);
+
+create index push_subscriptions_business_id_idx on public.push_subscriptions (business_id);
+
+alter table public.push_subscriptions enable row level security;
+
+create policy "Owners can manage their push subscriptions"
+  on public.push_subscriptions for all
+  to authenticated
+  using (
+    exists (
+      select 1 from public.businesses b
+      where b.id = push_subscriptions.business_id and b.owner_id = auth.uid()
+    )
+  )
+  with check (
+    exists (
+      select 1 from public.businesses b
+      where b.id = push_subscriptions.business_id and b.owner_id = auth.uid()
+    )
+  );
+
+-- Yeni Supabase projeleri yeni tablolara otomatik erişim izni vermiyor.
+-- Sunucu (service_role) kayıt ve gönderim için, giriş yapmış sahip
+-- (authenticated, RLS ile sınırlı) kendi cihazlarını görmek için.
+grant select, insert, update, delete on public.push_subscriptions to service_role;
+grant select, insert, update, delete on public.push_subscriptions to authenticated;

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
@@ -11,6 +11,13 @@ const headingFont = Space_Grotesk({ subsets: ["latin"], weight: ["500", "600", "
 export const metadata: Metadata = {
   title: "Digital Catalog & Appointments",
   description: "Multi-tenant digital catalog and appointment booking for small businesses.",
+  // Home-screen install (see app/manifest.ts). On iPhone this is required
+  // for push notifications.
+  appleWebApp: { capable: true, title: "Panel", statusBarStyle: "black" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#18181b",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

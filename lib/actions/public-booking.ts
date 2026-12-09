@@ -1,9 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { generateAvailableSlots, isBookableTime } from "@/lib/availability";
 import { SLOT_STEP_MINUTES, getHoursForDate, getWorkingHours } from "@/lib/working-hours";
+import { sendPushToBusiness } from "@/lib/push";
+import { formatDayMonth } from "@/lib/whatsapp";
 
 export interface BookingInput {
   businessId: string;
@@ -73,9 +76,9 @@ export async function createBooking(input: BookingInput): Promise<BookingActionS
   const supabase = await createClient();
 
   const [{ data: business }, { data: service }] = await Promise.all([
-    supabase.from("businesses").select("working_hours").eq("id", input.businessId).maybeSingle(),
+    supabase.from("businesses").select("name, business_type, working_hours").eq("id", input.businessId).maybeSingle(),
     input.serviceId
-      ? supabase.from("services_or_items").select("duration_minutes").eq("id", input.serviceId).maybeSingle()
+      ? supabase.from("services_or_items").select("name, duration_minutes").eq("id", input.serviceId).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
   // A missing row or column falls back to the default hours; an unknown
@@ -105,5 +108,30 @@ export async function createBooking(input: BookingInput): Promise<BookingActionS
   }
 
   revalidatePath("/dashboard/appointments");
+
+  // Tell the owner's phone(s) after the response is sent, so a slow push
+  // service never delays or fails the customer's booking.
+  if (business) {
+    const kind = business.business_type === "barber" ? "randevu" : "rezervasyon";
+    const details = [shortName(customerName), `${formatDayMonth(input.date)} ${input.time.slice(0, 5)}`, service?.name]
+      .filter(Boolean)
+      .join(" · ");
+    after(() =>
+      sendPushToBusiness(input.businessId, {
+        title: `${business.name}: Yeni ${kind}`,
+        body: `${details}\nOnaylamak için dokun.`,
+        url: `/dashboard/appointments?date=${input.date}`,
+        tag: appointmentId,
+      })
+    );
+  }
+
   return { error: null, appointmentId };
+}
+
+/** "Ayşe Kaya Yılmaz" → "Ayşe K." — keeps lock-screen notifications discreet. */
+function shortName(full: string): string {
+  const parts = full.trim().split(/\s+/);
+  if (parts.length < 2) return parts[0] ?? "";
+  return `${parts[0]} ${parts[parts.length - 1][0].toLocaleUpperCase("tr-TR")}.`;
 }

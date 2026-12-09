@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { QrCodeCard } from "@/components/dashboard/QrCodeCard";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { SetupProgressCard } from "@/components/dashboard/SetupProgressCard";
+import { PushNotificationsCard } from "@/components/dashboard/PushNotificationsCard";
 import { TodayTimeline } from "@/components/dashboard/TodayTimeline";
 import { AppointmentRow } from "@/components/appointments/AppointmentRow";
 import { DangerZone } from "@/components/settings/DangerZone";
@@ -80,6 +81,8 @@ export default async function DashboardPage() {
       )}
 
       <SetupProgressCard steps={setupSteps} />
+
+      <PushNotificationsCard />
 
       <Card>
         <CardHeader className="flex flex-row items-baseline justify-between space-y-0 pb-3">
