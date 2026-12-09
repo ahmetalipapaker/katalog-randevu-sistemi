@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
 import { PushStatusBell } from "@/components/dashboard/PushStatusBell";
 import { headers } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
+import { countUpcomingPending } from "@/lib/data/appointments";
+import { nowInIstanbul } from "@/lib/working-hours";
+import { AppBadgeSync } from "@/components/dashboard/AppBadgeSync";
 import { getCurrentBusiness, getCurrentUser } from "@/lib/data/business";
 import { getNewCommentCount } from "@/lib/data/comments";
 import { isTrialExpired } from "@/lib/trial";
@@ -26,19 +28,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
     redirect("/dashboard/planlarim");
   }
 
-  const supabase = await createClient();
   let newAppointmentsCount = 0;
   let newCommentsCount = 0;
   if (business) {
-    const [{ count }, commentCount] = await Promise.all([
-      supabase
-        .from("appointments")
-        .select("*", { count: "exact", head: true })
-        .eq("business_id", business.id)
-        .eq("status", "pending"),
+    const [pendingCount, commentCount] = await Promise.all([
+      countUpcomingPending(business.id, nowInIstanbul()),
       getNewCommentCount(business.id),
     ]);
-    newAppointmentsCount = count ?? 0;
+    newAppointmentsCount = pendingCount;
     newCommentsCount = commentCount;
   }
 
@@ -47,6 +44,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       className="panel-shell flex min-h-screen flex-col bg-background lg:flex-row"
       style={getBrandStyle(business?.theme_color, { canvas: true })}
     >
+      {business && <AppBadgeSync count={newAppointmentsCount} />}
       <Sidebar
         businessType={business?.business_type ?? null}
         business={business ? { name: business.name, logoUrl: business.logo_url, plan: business.plan } : null}

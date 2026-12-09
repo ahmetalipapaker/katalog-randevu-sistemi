@@ -68,15 +68,19 @@ export function AppointmentRow({
   appointment,
   businessName,
   isAppointment,
+  dateLabel,
 }: {
   appointment: AppointmentWithService;
   businessName: string;
   isAppointment: boolean;
+  /** Shown before the time in lists that span several days ("Yarın", "12 Aralık Cuma"). */
+  dateLabel?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 px-4 py-3">
-      <div>
+    <div className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+      <div className="min-w-0">
         <p className="font-medium">
+          {dateLabel && <span className="text-primary">{dateLabel} · </span>}
           {formatTime(appointment.appointment_time)}
           {appointment.end_time ? ` – ${formatTime(appointment.end_time)}` : ""}
           {" · "}
@@ -88,7 +92,7 @@ export function AppointmentRow({
             .join(" · ")}
         </p>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         <span className={`rounded-full px-2 py-0.5 text-xs ${statusStyles[appointment.status]}`}>
           {statusLabels[appointment.status]}
         </span>

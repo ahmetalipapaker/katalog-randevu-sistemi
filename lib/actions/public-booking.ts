@@ -116,14 +116,16 @@ export async function createBooking(input: BookingInput): Promise<BookingActionS
     const details = [shortName(customerName), `${formatDayMonth(input.date)} ${input.time.slice(0, 5)}`, service?.name]
       .filter(Boolean)
       .join(" · ");
-    after(() =>
-      sendPushToBusiness(input.businessId, {
+    after(async () => {
+      const res = await sendPushToBusiness(input.businessId, {
         title: `${business.name}: Yeni ${kind}`,
         body: `${details}\nOnaylamak için dokun.`,
         url: `/dashboard/appointments?date=${input.date}`,
         tag: appointmentId,
-      })
-    );
+        badge: "increment",
+      });
+      console.log("booking push", JSON.stringify(res));
+    });
   }
 
   return { error: null, appointmentId };

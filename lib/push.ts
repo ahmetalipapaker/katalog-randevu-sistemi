@@ -6,7 +6,14 @@ import { createAdminClient } from "@/lib/supabase/admin";
 // only pass a business id they already trust (a new booking for it, or the
 // signed-in owner's own business).
 
-export type PushPayload = { title: string; body: string; url: string; tag?: string };
+export type PushPayload = {
+  title: string;
+  body: string;
+  url: string;
+  tag?: string;
+  /** "increment" bumps the pending count on the installed app's icon. */
+  badge?: "increment";
+};
 
 /** Why a send reached no device; shown to the owner on a failed test send. */
 export type PushProblem =
