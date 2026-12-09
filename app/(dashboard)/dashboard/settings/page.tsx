@@ -18,7 +18,7 @@ export default async function SettingsPage() {
         }
       />
       {business && (
-        <section className="space-y-2">
+        <section id="bildirimler" className="scroll-mt-4 space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">Bildirimler</h2>
           <PushNotificationsCard variant="settings" />
         </section>

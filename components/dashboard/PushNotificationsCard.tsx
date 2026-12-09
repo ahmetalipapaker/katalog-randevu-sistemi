@@ -4,6 +4,23 @@ import { useEffect, useState, useTransition } from "react";
 import { Bell, BellOff, Check, Share, SquarePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { removePushSubscription, savePushSubscription, sendTestPush } from "@/lib/actions/push";
+import type { PushResult } from "@/lib/push";
+import { PUSH_STATUS_EVENT } from "@/components/dashboard/PushStatusBell";
+
+function describeFailure(res: PushResult): string {
+  const p = res.problem;
+  if (p === "missing-env") return `Sunucu ayarı eksik: ${res.missing?.join(", ")}. Vercel'deki ortam değişkenlerini kontrol et.`;
+  if (p === "invalid-keys") return "Sunucudaki bildirim anahtarı hatalı görünüyor (eksik ya da yanlış kopyalanmış olabilir).";
+  if (p === "no-devices") return "Bu işletmeye kayıtlı cihaz bulunamadı. Bildirimleri kapatıp yeniden aç.";
+  if (p === "rejected-403")
+    return "Bildirim servisi reddetti (403): sunucudaki gizli anahtar, açık anahtarla eşleşmiyor.";
+  if (p?.startsWith("rejected-")) return `Bildirim servisi reddetti (${p.slice(9)}). Bildirimleri kapatıp yeniden aç.`;
+  return "Gönderilemedi. Biraz sonra tekrar dene.";
+}
+
+function announce() {
+  window.dispatchEvent(new Event(PUSH_STATUS_EVENT));
+}
 
 type State = "loading" | "unsupported" | "ios-install" | "denied" | "off" | "on";
 
@@ -88,8 +105,13 @@ export function PushNotificationsCard({ variant = "overview" }: { variant?: "ove
           return;
         }
         setState("on");
-        const { sent } = await sendTestPush();
-        setMessage(sent > 0 ? "Bildirimler açıldı. Telefonuna bir deneme bildirimi gönderdik." : "Bildirimler açıldı.");
+        announce();
+        const res = await sendTestPush();
+        setMessage(
+          res.sent > 0
+            ? "Bildirimler açıldı ve bir deneme bildirimi gönderildi. Gelmediyse Ayarlar → Bildirimler bölümündeki nota bak."
+            : `Bildirimler açıldı ama deneme gönderilemedi. ${describeFailure(res)}`
+        );
       } catch {
         setMessage("Bildirimler açılamadı. Sayfayı yenileyip tekrar dene.");
       }
@@ -106,14 +128,15 @@ export function PushNotificationsCard({ variant = "overview" }: { variant?: "ove
         await sub.unsubscribe();
       }
       setState("off");
+      announce();
     });
   }
 
   function test() {
     setMessage(null);
     startTransition(async () => {
-      const { sent } = await sendTestPush();
-      setMessage(sent > 0 ? "Deneme bildirimi gönderildi." : "Gönderilemedi. Bildirimleri kapatıp yeniden açmayı dene.");
+      const res = await sendTestPush();
+      setMessage(res.sent > 0 ? "Deneme bildirimi gönderildi, birkaç saniye içinde gelmeli." : describeFailure(res));
     });
   }
 
@@ -139,6 +162,10 @@ export function PushNotificationsCard({ variant = "overview" }: { variant?: "ove
           <>
             <p className="font-medium">Bildirimler bu cihazda açık</p>
             <p className="text-muted-foreground">Yeni rezervasyon geldiğinde bildirim alacaksın.</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Deneme bildirimi gelmiyorsa: bilgisayarda Windows&apos;un &quot;Rahatsız etmeyin&quot; modunu ve Ayarlar → Sistem →
+              Bildirimler&apos;de tarayıcının iznini kontrol et. Telefonda uygulamanın bildirim izninin açık olduğuna bak.
+            </p>
           </>
         )}
         {state === "denied" && (

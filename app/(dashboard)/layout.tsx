@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PushStatusBell } from "@/components/dashboard/PushStatusBell";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentBusiness, getCurrentUser } from "@/lib/data/business";
@@ -68,6 +69,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             <span />
           )}
           <div className="flex min-w-0 items-center gap-3">
+            {business && <PushStatusBell />}
             <div className="flex min-w-0 items-center gap-2">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
                 {(user.email ?? "?").charAt(0).toLocaleUpperCase("tr")}

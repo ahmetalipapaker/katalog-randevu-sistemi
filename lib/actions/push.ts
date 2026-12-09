@@ -2,7 +2,7 @@
 
 import { getCurrentBusiness } from "@/lib/data/business";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { sendPushToBusiness } from "@/lib/push";
+import { sendPushToBusiness, type PushResult } from "@/lib/push";
 
 type SubscriptionJSON = { endpoint?: string; keys?: { p256dh?: string; auth?: string } };
 
@@ -51,14 +51,13 @@ export async function removePushSubscription(endpoint: string): Promise<void> {
     .eq("endpoint", endpoint);
 }
 
-export async function sendTestPush(): Promise<{ sent: number }> {
+export async function sendTestPush(): Promise<PushResult> {
   const business = await getCurrentBusiness();
-  if (!business) return { sent: 0 };
-  const sent = await sendPushToBusiness(business.id, {
+  if (!business) return { sent: 0, problem: "error" };
+  return sendPushToBusiness(business.id, {
     title: `${business.name}: Deneme bildirimi`,
     body: "Bildirimler çalışıyor. Yeni rezervasyonlar böyle görünecek.",
     url: "/dashboard/appointments",
     tag: "test",
   });
-  return { sent };
 }

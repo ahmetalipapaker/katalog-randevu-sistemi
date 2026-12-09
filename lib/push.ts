@@ -8,31 +8,59 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export type PushPayload = { title: string; body: string; url: string; tag?: string };
 
-let configured: boolean | null = null;
-function configure(): boolean {
-  if (configured !== null) return configured;
-  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-  const privateKey = process.env.VAPID_PRIVATE_KEY;
-  const subject = process.env.VAPID_SUBJECT;
-  configured = Boolean(publicKey && privateKey && subject);
-  if (configured) webpush.setVapidDetails(subject!, publicKey!, privateKey!);
-  return configured;
+/** Why a send reached no device; shown to the owner on a failed test send. */
+export type PushProblem =
+  | "missing-env" // one of the three VAPID variables is not set on the server
+  | "invalid-keys" // a key is set but malformed (copy/paste error)
+  | "no-devices" // this business has no saved device
+  | `rejected-${number}` // push service refused, e.g. 403 = public/private keys don't match
+  | "error";
+
+export type PushResult = { sent: number; problem?: PushProblem; missing?: string[] };
+
+// Tolerates stray spaces or quotes picked up when pasting into a hosting panel.
+function env(name: string): string | undefined {
+  const v = process.env[name]?.trim().replace(/^["']|["']$/g, "");
+  return v || undefined;
 }
 
-export function isPushConfigured(): boolean {
-  return configure();
+let config: { ok: true } | { ok: false; problem: PushProblem; missing?: string[] } | null = null;
+function configure() {
+  if (config) return config;
+  const keys = {
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY: env("NEXT_PUBLIC_VAPID_PUBLIC_KEY"),
+    VAPID_PRIVATE_KEY: env("VAPID_PRIVATE_KEY"),
+    VAPID_SUBJECT: env("VAPID_SUBJECT"),
+  };
+  const missing = Object.entries(keys)
+    .filter(([, v]) => !v)
+    .map(([k]) => k);
+  if (missing.length) {
+    console.error("push not configured, missing:", missing.join(", "));
+    config = { ok: false, problem: "missing-env", missing };
+    return config;
+  }
+  try {
+    webpush.setVapidDetails(keys.VAPID_SUBJECT!, keys.NEXT_PUBLIC_VAPID_PUBLIC_KEY!, keys.VAPID_PRIVATE_KEY!);
+    config = { ok: true };
+  } catch (err) {
+    console.error("push keys invalid:", err instanceof Error ? err.message : err);
+    config = { ok: false, problem: "invalid-keys" };
+  }
+  return config;
 }
 
-/** Returns how many devices the notification reached. Never throws. */
-export async function sendPushToBusiness(businessId: string, payload: PushPayload): Promise<number> {
-  if (!configure()) return 0;
+/** Sends to every saved device of the business. Never throws. */
+export async function sendPushToBusiness(businessId: string, payload: PushPayload): Promise<PushResult> {
+  const cfg = configure();
+  if (!cfg.ok) return { sent: 0, problem: cfg.problem, missing: cfg.missing };
   try {
     const admin = createAdminClient();
     const { data: subs } = await admin
       .from("push_subscriptions")
       .select("id, endpoint, p256dh, auth")
       .eq("business_id", businessId);
-    if (!subs?.length) return 0;
+    if (!subs?.length) return { sent: 0, problem: "no-devices" };
 
     const body = JSON.stringify(payload);
     const results = await Promise.allSettled(
@@ -43,21 +71,31 @@ export async function sendPushToBusiness(businessId: string, payload: PushPayloa
         })
       )
     );
+    const codeOf = (r: PromiseSettledResult<unknown>) =>
+      r.status === "rejected" ? (r.reason as { statusCode?: number })?.statusCode : undefined;
 
     // Devices that uninstalled the app or revoked permission answer 404/410:
     // drop them so we stop trying.
-    const gone = subs
-      .filter((_, i) => {
-        const r = results[i];
-        const code = r.status === "rejected" ? (r.reason as { statusCode?: number })?.statusCode : undefined;
-        return code === 404 || code === 410;
-      })
-      .map((s) => s.id);
+    const gone = subs.filter((_, i) => [404, 410].includes(codeOf(results[i]) ?? 0)).map((s) => s.id);
     if (gone.length) await admin.from("push_subscriptions").delete().in("id", gone);
 
-    return results.filter((r) => r.status === "fulfilled").length;
+    // Anything else (403 = key mismatch, 413, 5xx) shows up in the server logs.
+    let firstCode: number | undefined;
+    results.forEach((r) => {
+      if (r.status !== "rejected") return;
+      const code = codeOf(r);
+      firstCode ??= code;
+      if (code !== 404 && code !== 410) {
+        const err = r.reason as { body?: string };
+        console.error("push rejected", code, err?.body ?? String(r.reason));
+      }
+    });
+
+    const sent = results.filter((r) => r.status === "fulfilled").length;
+    if (sent > 0) return { sent };
+    return { sent: 0, problem: firstCode ? `rejected-${firstCode}` : "error" };
   } catch (err) {
     console.error("push send failed", err);
-    return 0;
+    return { sent: 0, problem: "error" };
   }
 }
