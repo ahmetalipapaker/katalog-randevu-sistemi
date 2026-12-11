@@ -6,7 +6,7 @@ import type { Area } from "react-easy-crop";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { ImageCropDialog } from "./ImageCropDialog";
-import { getCroppedImageBlob } from "@/lib/image-crop";
+import { DEFAULT_MAX_SIDE, getCroppedImageBlob } from "@/lib/image-crop";
 
 const MAX_RAW_BYTES = 10 * 1024 * 1024; // sanity ceiling before we even try to load it for cropping
 const MAX_OUTPUT_BYTES = 2 * 1024 * 1024; // must match the server's limit in lib/actions/business.ts
@@ -19,6 +19,8 @@ interface ImageUploadFieldProps {
   cropShape?: "rect" | "round";
   previewClassName: string;
   onPreviewChange?: (url: string | null) => void;
+  /** Longest side of the stored image in pixels. */
+  maxSide?: number;
 }
 
 export function ImageUploadField({
@@ -29,12 +31,12 @@ export function ImageUploadField({
   cropShape = "rect",
   previewClassName,
   onPreviewChange,
+  maxSide = DEFAULT_MAX_SIDE,
 }: ImageUploadFieldProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pickerInputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(initialUrl);
   const [rawImageSrc, setRawImageSrc] = useState<string | null>(null);
-  const [mimeType, setMimeType] = useState("image/png");
   const [error, setError] = useState<string | null>(null);
 
   function handlePick(e: React.ChangeEvent<HTMLInputElement>) {
@@ -47,7 +49,6 @@ export function ImageUploadField({
       setError("Fotoğraf çok büyük. En fazla 10 MB'lık bir fotoğraf seç.");
       return;
     }
-    setMimeType(file.type || "image/png");
     setRawImageSrc(URL.createObjectURL(file));
   }
 
@@ -58,13 +59,13 @@ export function ImageUploadField({
   async function handleCropConfirm(cropPixels: Area) {
     if (!rawImageSrc) return;
     try {
-      const blob = await getCroppedImageBlob(rawImageSrc, cropPixels, mimeType);
+      const blob = await getCroppedImageBlob(rawImageSrc, cropPixels, maxSide);
       if (blob.size > MAX_OUTPUT_BYTES) {
         setError("Kırptığın alan çok büyük kaldı. Daha küçük bir alan seç.");
         return;
       }
-      const ext = mimeType.split("/")[1] || "png";
-      const file = new File([blob], `${fieldName}.${ext}`, { type: mimeType });
+      const ext = blob.type === "image/webp" ? "webp" : "jpg";
+      const file = new File([blob], `${fieldName}.${ext}`, { type: blob.type });
 
       const dataTransfer = new DataTransfer();
       dataTransfer.items.add(file);

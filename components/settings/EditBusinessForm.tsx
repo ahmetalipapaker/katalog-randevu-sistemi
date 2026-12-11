@@ -171,6 +171,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
               initialUrl={business.logo_url}
               aspect={1}
               cropShape="round"
+              maxSide={512}
               previewClassName="h-20 w-20 rounded-full object-cover"
               onPreviewChange={setLogoPreview}
             />
@@ -180,6 +181,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
               fieldName="cover_image_file"
               initialUrl={business.cover_image_url}
               aspect={3}
+              maxSide={1800}
               previewClassName="h-24 w-full rounded-md object-cover"
               onPreviewChange={setCoverPreview}
             />

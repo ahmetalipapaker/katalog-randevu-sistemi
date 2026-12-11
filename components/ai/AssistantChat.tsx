@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { sendAssistantMessage, applyProposedAction } from "@/lib/actions/ai-assistant";
 import type { AssistantMessage, AssistantProposedAction } from "@/lib/ai/catalog-assistant";
+import { shrinkImageFile } from "@/lib/image-crop";
 
 type ChatEntry = {
   id: string;
@@ -187,8 +188,13 @@ export function AssistantChat({ catalogLabel }: { catalogLabel: string }) {
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
-              if (file) setPendingImage(file);
               e.target.value = "";
+              if (!file) return;
+              setPendingImage(file);
+              // Swap in a smaller copy once it's ready; the original still works if this fails.
+              shrinkImageFile(file)
+                .then((small) => setPendingImage((current) => (current === file ? small : current)))
+                .catch(() => undefined);
             }}
           />
           <Button
