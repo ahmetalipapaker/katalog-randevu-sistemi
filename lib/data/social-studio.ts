@@ -5,6 +5,7 @@ import { getBookingsByWeekday, getInterestGrid, openWeekdays } from "@/lib/data/
 import { istanbulMonthStart } from "@/lib/data/analytics";
 import { buildPostIdeas, type PostIdea, type ToneKey, TONES } from "@/lib/social/ideas";
 import { suggestPostTime } from "@/lib/social/best-time";
+import { instagramHandle } from "@/lib/social/post-image";
 import { nowInIstanbul } from "@/lib/working-hours";
 import type { Business } from "@/lib/types/database";
 import type { ImageMakerBrand, ImageMakerItem } from "@/components/social/PostImageMaker";
@@ -82,8 +83,18 @@ export async function getStudioData(business: Business): Promise<StudioData> {
       imageUrl: i.image_url,
       price: i.price === null ? null : Number(i.price),
       salePrice: i.sale_price === null || i.sale_price === undefined ? null : Number(i.sale_price),
+      featured: i.is_featured === true,
     })),
-    brand: { name: business.name, logoUrl: business.logo_url, themeColor: business.theme_color, slug: business.slug },
+    brand: {
+      name: business.name,
+      logoUrl: business.logo_url,
+      themeColor: business.theme_color,
+      slug: business.slug,
+      instagram: instagramHandle(business.instagram_url),
+      hasWhatsapp: Boolean(business.whatsapp_number?.trim()),
+      bookingEnabled: business.booking_enabled !== false,
+      isBarber: business.business_type === "barber",
+    },
     history,
     used: countRes.count ?? 0,
     bestTime: suggestPostTime(grid, business.business_type),

@@ -1,10 +1,31 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, Share2 } from "lucide-react";
+import { Download, ImagePlus, Share2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn, formatPrice } from "@/lib/utils";
-import { coverRect, displayUrl, IMAGE_SIZES, shade, wrapText, type ImageFormat } from "@/lib/social/post-image";
+import { cn } from "@/lib/utils";
+import {
+  BADGE_PRESETS,
+  ctaText,
+  FILTER_LABELS,
+  FILTER_PRESETS,
+  FONT_STYLES,
+  IMAGE_SIZES,
+  MAX_MENU_ITEMS,
+  NO_FILTERS,
+  TEMPLATES,
+  TEXT_POSITIONS,
+  TEXT_SIZES,
+  type CtaKey,
+  type FontStyle,
+  type ImageFormat,
+  type PhotoFilters,
+  type TemplateKey,
+  type TextPosition,
+  type TextSize,
+} from "@/lib/social/post-image";
+import { drawPostImage, preparePhoto, type DrawItem } from "./post-image-draw";
+import { CANVAS_BODY_FONT, CANVAS_HEADLINE_FONTS, loadCanvasFonts } from "./post-image-fonts";
 
 export type ImageMakerItem = {
   id: string;
@@ -12,6 +33,7 @@ export type ImageMakerItem = {
   imageUrl: string | null;
   price: number | null;
   salePrice: number | null;
+  featured?: boolean;
 };
 
 export type ImageMakerBrand = {
@@ -19,6 +41,11 @@ export type ImageMakerBrand = {
   logoUrl: string | null;
   themeColor: string | null;
   slug: string;
+  /** "@kullanici" or null. */
+  instagram: string | null;
+  hasWhatsapp: boolean;
+  bookingEnabled: boolean;
+  isBarber: boolean;
 };
 
 // Images are fetched into blob URLs: a blob is same-origin, so drawing it never
@@ -28,15 +55,17 @@ function loadImage(url: string | null): Promise<HTMLImageElement | null> {
   if (!url) return Promise.resolve(null);
   let pending = imageCache.get(url);
   if (!pending) {
-    pending = fetch(url, { mode: "cors" })
+    const isLocal = url.startsWith("blob:");
+    pending = (isLocal ? Promise.resolve(url) : fetch(url, { mode: "cors" })
       .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(String(res.status)))))
+      .then((blob) => URL.createObjectURL(blob)))
       .then(
-        (blob) =>
+        (src) =>
           new Promise<HTMLImageElement | null>((resolve) => {
             const img = new Image();
             img.onload = () => resolve(img);
             img.onerror = () => resolve(null);
-            img.src = URL.createObjectURL(blob);
+            img.src = src;
           })
       )
       .catch(() => null);
@@ -45,160 +74,58 @@ function loadImage(url: string | null): Promise<HTMLImageElement | null> {
   return pending;
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
+// Filtering a photo walks every pixel, so results are kept per photo and setting.
+const filteredCache = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>();
+function filtered(img: HTMLImageElement | null, f: PhotoFilters, maxSide: number): CanvasImageSource | null {
+  if (!img) return null;
+  const key = `${f.brightness}|${f.warmth}|${f.saturation}|${maxSide}`;
+  let byKey = filteredCache.get(img);
+  if (!byKey) filteredCache.set(img, (byKey = new Map()));
+  let c = byKey.get(key);
+  if (!c) byKey.set(key, (c = preparePhoto(img, f, maxSide)));
+  return c;
 }
 
-type DrawInput = {
-  format: ImageFormat;
-  brand: ImageMakerBrand;
-  origin: string;
-  headline: string;
-  item: ImageMakerItem | undefined;
-  showPrice: boolean;
-  photo: HTMLImageElement | null;
-  logo: HTMLImageElement | null;
-  font: string;
-};
-
-function draw(canvas: HTMLCanvasElement, d: DrawInput) {
-  const { width: W, height: H } = IMAGE_SIZES[d.format];
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const story = d.format === "story";
-  const pad = 72;
-  const font = (weight: number, px: number) => `${weight} ${px}px ${d.font}`;
-
-  // Background: the brand color, darkening toward the bottom.
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, shade(d.brand.themeColor, 0.05));
-  bg.addColorStop(1, shade(d.brand.themeColor, -0.6));
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-
-  if (d.photo) {
-    const { sx, sy, sw, sh } = coverRect(d.photo.naturalWidth, d.photo.naturalHeight, W, H);
-    ctx.drawImage(d.photo, sx, sy, sw, sh, 0, 0, W, H);
-    const fade = ctx.createLinearGradient(0, H * 0.3, 0, H);
-    fade.addColorStop(0, "rgba(0,0,0,0)");
-    fade.addColorStop(0.55, "rgba(0,0,0,0.55)");
-    fade.addColorStop(1, "rgba(0,0,0,0.85)");
-    ctx.fillStyle = fade;
-    ctx.fillRect(0, 0, W, H);
-    const top = ctx.createLinearGradient(0, 0, 0, story ? 420 : 260);
-    top.addColorStop(0, "rgba(0,0,0,0.45)");
-    top.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = top;
-    ctx.fillRect(0, 0, W, story ? 420 : 260);
-  } else {
-    // Soft circles so a photo-less image isn't a flat block of color.
-    ctx.fillStyle = "rgba(255,255,255,0.07)";
-    for (const [x, y, r] of [
-      [W * 0.9, H * 0.12, W * 0.42],
-      [W * 0.05, H * 0.55, W * 0.3],
-      [W * 0.75, H * 0.8, W * 0.22],
-    ]) {
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-
-  // Brand bar. Stories keep clear of Instagram's profile row at the top.
-  const barY = story ? 170 : pad;
-  const logoSize = 104;
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(pad + logoSize / 2, barY + logoSize / 2, logoSize / 2 + 5, 0, Math.PI * 2);
-  ctx.fillStyle = "#fff";
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(pad + logoSize / 2, barY + logoSize / 2, logoSize / 2, 0, Math.PI * 2);
-  ctx.clip();
-  if (d.logo) {
-    const { sx, sy, sw, sh } = coverRect(d.logo.naturalWidth, d.logo.naturalHeight, logoSize, logoSize);
-    ctx.drawImage(d.logo, sx, sy, sw, sh, pad, barY, logoSize, logoSize);
-  } else {
-    ctx.fillStyle = shade(d.brand.themeColor, -0.1);
-    ctx.fillRect(pad, barY, logoSize, logoSize);
-    ctx.fillStyle = "#fff";
-    ctx.font = font(700, 52);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(d.brand.name.trim().charAt(0).toLocaleUpperCase("tr-TR"), pad + logoSize / 2, barY + logoSize / 2 + 2);
-  }
-  ctx.restore();
-  ctx.fillStyle = "#fff";
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.font = font(700, 44);
-  ctx.shadowColor = "rgba(0,0,0,0.35)";
-  ctx.shadowBlur = 12;
-  const nameLines = wrapText((s) => ctx.measureText(s).width, d.brand.name, W - pad * 2 - logoSize - 28, 1);
-  ctx.fillText(nameLines[0] ?? "", pad + logoSize + 28, barY + logoSize / 2);
-
-  // Bottom block, laid out upward. Stories leave room for the reply bar.
-  let y = H - (story ? 220 : pad);
-  ctx.textBaseline = "alphabetic";
-
-  ctx.font = font(500, 34);
-  ctx.fillStyle = "rgba(255,255,255,0.8)";
-  ctx.fillText(displayUrl(d.origin, d.brand.slug), pad, y);
-  y -= 72;
-
-  const item = d.item;
-  if (item && d.showPrice && item.price !== null) {
-    const onSale = item.salePrice !== null && item.salePrice < item.price;
-    let x = pad;
-    if (onSale) {
-      ctx.font = font(800, 36);
-      const label = "FIRSAT";
-      const bw = ctx.measureText(label).width + 44;
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = "#e11d48";
-      roundRect(ctx, x, y - 56, bw, 68, 34);
-      ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.fillText(label, x + 22, y - 9);
-      x += bw + 24;
-
-      ctx.shadowBlur = 12;
-      ctx.font = font(600, 48);
-      ctx.fillStyle = "rgba(255,255,255,0.7)";
-      const old = formatPrice(item.price);
-      const ow = ctx.measureText(old).width;
-      ctx.fillText(old, x, y);
-      ctx.fillRect(x, y - 17, ow, 4);
-      x += ow + 22;
-    }
-    ctx.font = font(800, 84);
-    ctx.fillStyle = "#fff";
-    ctx.fillText(formatPrice(onSale ? item.salePrice! : item.price), x, y + 4);
-    y -= 108;
-  }
-
-  if (item) {
-    ctx.font = font(600, 52);
-    ctx.fillStyle = "rgba(255,255,255,0.92)";
-    const lines = wrapText((s) => ctx.measureText(s).width, item.name, W - pad * 2, 1);
-    ctx.fillText(lines[0] ?? "", pad, y);
-    y -= 84;
-  }
-
-  const headline = d.headline.trim();
-  if (headline) {
-    const size = story ? 108 : 92;
-    ctx.font = font(800, size);
-    ctx.fillStyle = "#fff";
-    const lines = wrapText((s) => ctx.measureText(s).width, headline, W - pad * 2, story ? 4 : 3);
-    const lineHeight = size * 1.1;
-    lines.reverse().forEach((line, i) => ctx.fillText(line, pad, y - i * lineHeight));
-  }
-  ctx.shadowBlur = 0;
+function ChipGroup<K extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  size = "md",
+}: {
+  label: string;
+  options: Record<K, string> | [K, string][];
+  value: K;
+  onChange: (key: K) => void;
+  size?: "sm" | "md";
+}) {
+  const entries = Array.isArray(options) ? options : (Object.entries(options) as [K, string][]);
+  return (
+    <fieldset className="space-y-1.5">
+      <legend className="text-sm font-medium">{label}</legend>
+      <div className="flex flex-wrap gap-1.5">
+        {entries.map(([key, text]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onChange(key)}
+            aria-pressed={value === key}
+            className={cn(
+              "rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              size === "sm" ? "px-2.5 py-1 text-xs" : "px-3 py-1.5 text-sm",
+              value === key ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent"
+            )}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
 }
+
+const inputClass =
+  "w-full rounded-lg border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function PostImageMaker({
   brand,
@@ -215,49 +142,130 @@ export function PostImageMaker({
   headlines: string[];
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const uploadRef = useRef<HTMLInputElement>(null);
+  const defaultItem = items.find((i) => i.id === defaultItemId);
+
+  const [mode, setMode] = useState<"single" | "menu">("single");
   const [format, setFormat] = useState<ImageFormat>(defaultFormat);
+  const [template, setTemplate] = useState<TemplateKey>("classic");
   const [itemId, setItemId] = useState(defaultItemId ?? "");
+  const [ownPhoto, setOwnPhoto] = useState<string | null>(null);
+  const [menuIds, setMenuIds] = useState<string[]>(() => {
+    const featured = items.filter((i) => i.featured).map((i) => i.id);
+    return (featured.length >= 2 ? featured : items.map((i) => i.id)).slice(0, 4);
+  });
   const [headline, setHeadline] = useState(headlines[0] ?? "");
+  const [fontStyle, setFontStyle] = useState<FontStyle>("modern");
+  const [textSize, setTextSize] = useState<TextSize>("m");
+  const [position, setPosition] = useState<TextPosition>("bottom");
+  const [badgeKind, setBadgeKind] = useState<string>(() =>
+    defaultItem && defaultItem.salePrice !== null && defaultItem.price !== null && defaultItem.salePrice < defaultItem.price
+      ? "FIRSAT"
+      : "none"
+  );
+  const [badgeCustom, setBadgeCustom] = useState("");
+  const [dateLine, setDateLine] = useState("");
+  const [ctaKey, setCtaKey] = useState<CtaKey>("link");
+  const [ctaCustom, setCtaCustom] = useState("");
   const [showPrice, setShowPrice] = useState(true);
+  const [filters, setFilters] = useState<PhotoFilters>(NO_FILTERS);
   const [ready, setReady] = useState(false);
   const [canShare, setCanShare] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
+
   const item = items.find((i) => i.id === itemId);
+  const badge = badgeKind === "none" ? "" : badgeKind === "custom" ? badgeCustom : badgeKind;
+  const cta = ctaText(ctaKey, {
+    bookingEnabled: brand.bookingEnabled,
+    isBarber: brand.isBarber,
+    instagram: brand.instagram,
+    custom: ctaCustom,
+  });
+  const menuItems = menuIds.map((id) => items.find((i) => i.id === id)).filter((i): i is ImageMakerItem => !!i);
+  const hasPhoto = mode === "single" ? Boolean(ownPhoto || item?.imageUrl) : menuItems.some((i) => i.imageUrl);
 
   useEffect(() => {
     setCanShare(typeof navigator !== "undefined" && "canShare" in navigator);
   }, []);
 
+  useEffect(() => () => {
+    if (ownPhoto) URL.revokeObjectURL(ownPhoto);
+  }, [ownPhoto]);
+
   useEffect(() => {
     let cancelled = false;
     setReady(false);
     (async () => {
-      const [photo, logo] = await Promise.all([loadImage(item?.imageUrl ?? null), loadImage(brand.logoUrl)]);
-      await document.fonts.ready;
+      await loadCanvasFonts(fontStyle);
+      const logo = await loadImage(brand.logoUrl);
+      let photo: CanvasImageSource | null = null;
+      let drawItem: DrawItem | null = null;
+      let drawMenu: DrawItem[] = [];
+      let failed = false;
+
+      if (mode === "single") {
+        const src = ownPhoto ?? item?.imageUrl ?? null;
+        const img = await loadImage(src);
+        failed = Boolean(src) && !img;
+        photo = filtered(img, filters, 1920);
+        drawItem = item ? { name: item.name, price: item.price, salePrice: item.salePrice, photo } : null;
+      } else {
+        const imgs = await Promise.all(menuItems.map((i) => loadImage(i.imageUrl)));
+        drawMenu = menuItems.map((i, idx) => ({
+          name: i.name,
+          price: i.price,
+          salePrice: i.salePrice,
+          photo: filtered(imgs[idx], filters, 400),
+        }));
+      }
       if (cancelled || !canvasRef.current) return;
-      setPhotoFailed(Boolean(item?.imageUrl) && !photo);
-      draw(canvasRef.current, {
+      setPhotoFailed(failed);
+      const head = CANVAS_HEADLINE_FONTS[fontStyle];
+      drawPostImage(canvasRef.current, {
         format,
-        brand,
+        mode,
+        template,
+        brand: { name: brand.name, themeColor: brand.themeColor, slug: brand.slug },
+        logo,
         origin: window.location.origin,
         headline,
-        item,
-        showPrice,
+        textPosition: position,
+        textSize,
+        badge,
+        dateLine,
+        cta,
+        item: drawItem,
         photo,
-        logo,
-        font: getComputedStyle(document.body).fontFamily || "sans-serif",
+        showPrice,
+        menuItems: drawMenu,
+        fonts: { body: CANVAS_BODY_FONT, headline: head.family, headlineWeight: head.weight },
       });
       setReady(true);
     })();
     return () => {
       cancelled = true;
     };
-  }, [format, item, headline, showPrice, brand]);
+    // menuItems is derived from menuIds and items.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, format, template, item, ownPhoto, menuIds, items, headline, fontStyle, textSize, position, badge, dateLine, cta, showPrice, filters, brand]);
+
+  function pickOwnPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !file.type.startsWith("image/")) return;
+    setOwnPhoto(URL.createObjectURL(file));
+  }
+
+  function toggleMenuItem(id: string) {
+    setMenuIds((ids) =>
+      ids.includes(id) ? ids.filter((x) => x !== id) : ids.length >= MAX_MENU_ITEMS ? ids : [...ids, id]
+    );
+  }
 
   function toBlob(): Promise<Blob | null> {
     return new Promise((resolve) => canvasRef.current?.toBlob(resolve, "image/png") ?? resolve(null));
   }
-  const fileName = `${brand.slug}-${format === "story" ? "story" : "gonderi"}.png`;
+  const fileName = `${brand.slug}-${mode === "menu" ? "menu" : format === "story" ? "story" : "gonderi"}.png`;
 
   async function download() {
     const blob = await toBlob();
@@ -281,71 +289,152 @@ export function PostImageMaker({
     }
   }
 
+  const templateOptions: [TemplateKey, string][] =
+    mode === "menu"
+      ? [
+          ["classic", "Renkli"],
+          ["minimal", "Sade"],
+        ]
+      : (Object.keys(TEMPLATES) as TemplateKey[]).map((k) => [k, TEMPLATES[k].label]);
+
+  const ctaOptions: [CtaKey, string][] = [
+    ["none", "Yok"],
+    ["link", "Linke dokun"],
+    ...(brand.hasWhatsapp ? ([["whatsapp", "WhatsApp"]] as [CtaKey, string][]) : []),
+    ...(brand.instagram ? ([["instagram", "Instagram"]] as [CtaKey, string][]) : []),
+    ["custom", "Kendim yazayım"],
+  ];
+
   const { width, height } = IMAGE_SIZES[format];
 
   return (
-    <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-      <div className="space-y-4">
-        <fieldset className="space-y-1.5">
-          <legend className="text-sm font-medium">Boyut</legend>
-          <div className="flex flex-wrap gap-2">
-            {(Object.keys(IMAGE_SIZES) as ImageFormat[]).map((key) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setFormat(key)}
-                aria-pressed={format === key}
-                className={cn(
-                  "rounded-full border px-3 py-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  format === key ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent"
-                )}
-              >
-                {IMAGE_SIZES[key].label}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <div className="space-y-1.5">
-          <label htmlFor="image-item" className="text-sm font-medium">
-            Ürün fotoğrafı
-          </label>
-          <select
-            id="image-item"
-            value={itemId}
-            onChange={(e) => setItemId(e.target.value)}
-            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <option value="">Ürünsüz (sadece işletme rengi)</option>
-            {items.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.name}
-                {i.imageUrl ? "" : " (fotoğrafsız)"}
-              </option>
-            ))}
-          </select>
-          {item && (
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={showPrice}
-                onChange={(e) => setShowPrice(e.target.checked)}
-                className="h-4 w-4 rounded border-input"
-              />
-              Fiyatı göster
-            </label>
-          )}
-          {photoFailed && (
-            <p className="text-xs text-destructive">Ürün fotoğrafı yüklenemedi, görsel fotoğrafsız hazırlandı.</p>
-          )}
+    <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_auto]">
+      <div className="space-y-5">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <ChipGroup
+            label="Ne hazırlayalım?"
+            options={[
+              ["single", "Tek ürün / fotoğraf"],
+              ["menu", "Menü panosu"],
+            ]}
+            value={mode}
+            onChange={(m) => {
+              setMode(m);
+              if (m === "menu" && template !== "minimal") setTemplate("classic");
+              if (m === "menu" && !headline) setHeadline("Menümüz");
+            }}
+          />
+          <ChipGroup
+            label="Boyut"
+            options={[
+              ["story", "Story 9:16"],
+              ["post", "Gönderi 1:1"],
+            ]}
+            value={format}
+            onChange={setFormat}
+          />
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="image-headline" className="text-sm font-medium">
-            Görseldeki yazı
-          </label>
+          <ChipGroup label="Tasarım" options={templateOptions} value={template} onChange={setTemplate} />
+          {mode === "single" && <p className="text-xs text-muted-foreground">{TEMPLATES[template].hint}</p>}
+        </div>
+
+        {mode === "single" ? (
+          <div className="space-y-2">
+            <label htmlFor="image-item" className="text-sm font-medium">
+              Ürün
+            </label>
+            <select
+              id="image-item"
+              value={itemId}
+              onChange={(e) => {
+                setItemId(e.target.value);
+                setPhotoFailed(false);
+              }}
+              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="">Ürünsüz (duyuru, teşekkür)</option>
+              {items.map((i) => (
+                <option key={i.id} value={i.id}>
+                  {i.name}
+                  {i.imageUrl ? "" : " (fotoğrafsız)"}
+                </option>
+              ))}
+            </select>
+            <div className="flex flex-wrap items-center gap-2">
+              <input ref={uploadRef} type="file" accept="image/*" className="hidden" onChange={pickOwnPhoto} />
+              <Button type="button" size="sm" variant="outline" onClick={() => uploadRef.current?.click()}>
+                <ImagePlus className="mr-1.5 h-4 w-4" />
+                {ownPhoto ? "Başka fotoğraf seç" : "Kendi fotoğrafımı kullan"}
+              </Button>
+              {ownPhoto && (
+                <Button type="button" size="sm" variant="ghost" onClick={() => setOwnPhoto(null)}>
+                  <X className="mr-1 h-4 w-4" />
+                  Ürün fotoğrafına dön
+                </Button>
+              )}
+              {item && item.price !== null && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={showPrice}
+                    onChange={(e) => setShowPrice(e.target.checked)}
+                    className="h-4 w-4 rounded border-input"
+                  />
+                  Fiyatı göster
+                </label>
+              )}
+            </div>
+            {ownPhoto && (
+              <p className="text-xs text-muted-foreground">
+                Fotoğrafın sadece bu görsel için kullanılıyor, hiçbir yere yüklenmiyor.
+              </p>
+            )}
+            {photoFailed && (
+              <p className="text-xs text-destructive">Fotoğraf yüklenemedi, görsel fotoğrafsız hazırlandı.</p>
+            )}
+          </div>
+        ) : (
+          <fieldset className="space-y-1.5">
+            <legend className="text-sm font-medium">
+              Ürünler{" "}
+              <span className="font-normal text-muted-foreground">
+                ({menuIds.length}/{MAX_MENU_ITEMS}, seçtiğin sırayla dizilir)
+              </span>
+            </legend>
+            <div className="grid max-h-56 gap-1 overflow-y-auto rounded-lg border p-2 sm:grid-cols-2">
+              {items.map((i) => {
+                const checked = menuIds.includes(i.id);
+                const order = menuIds.indexOf(i.id) + 1;
+                return (
+                  <label
+                    key={i.id}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-accent",
+                      !checked && menuIds.length >= MAX_MENU_ITEMS && "cursor-not-allowed opacity-50"
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={!checked && menuIds.length >= MAX_MENU_ITEMS}
+                      onChange={() => toggleMenuItem(i.id)}
+                      className="h-4 w-4 rounded border-input"
+                    />
+                    <span className="truncate">{i.name}</span>
+                    {checked && <span className="ml-auto text-xs text-muted-foreground">{order}.</span>}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+        )}
+
+        <div className="space-y-3 rounded-lg border p-3">
+          <p className="text-sm font-semibold">Yazı</p>
           {headlines.length > 0 && (
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {headlines.map((h) => (
                 <button
                   key={h}
@@ -353,7 +442,7 @@ export function PostImageMaker({
                   onClick={() => setHeadline(h)}
                   aria-pressed={headline === h}
                   className={cn(
-                    "rounded-full border px-3 py-1 text-xs transition-colors",
+                    "rounded-full border px-2.5 py-1 text-xs transition-colors",
                     headline === h ? "border-primary bg-primary/10 text-foreground" : "bg-card hover:bg-accent"
                   )}
                 >
@@ -363,15 +452,112 @@ export function PostImageMaker({
             </div>
           )}
           <input
-            id="image-headline"
+            aria-label="Görseldeki başlık"
             value={headline}
             onChange={(e) => setHeadline(e.target.value)}
             maxLength={70}
-            placeholder="Örn: Bu hafta Fanta 90 ₺"
-            className="w-full rounded-lg border bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            placeholder={mode === "menu" ? "Örn: Kahvelerimiz" : "Örn: Bu hafta Fanta 90 ₺"}
+            className={inputClass}
           />
-          <p className="text-xs text-muted-foreground">Kısa tut: 3-7 kelime en iyi okunur.</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <ChipGroup label="Stil" options={FONT_STYLES} value={fontStyle} onChange={setFontStyle} size="sm" />
+            <ChipGroup
+              label="Boyut"
+              options={(Object.keys(TEXT_SIZES) as TextSize[]).map((k) => [k, TEXT_SIZES[k].label])}
+              value={textSize}
+              onChange={setTextSize}
+              size="sm"
+            />
+            {mode === "single" && template !== "pricetag" && (
+              <ChipGroup label="Konum" options={TEXT_POSITIONS} value={position} onChange={setPosition} size="sm" />
+            )}
+          </div>
         </div>
+
+        <div className="space-y-3 rounded-lg border p-3">
+          <p className="text-sm font-semibold">Rozet, tarih ve alt satır</p>
+          <ChipGroup
+            label="Rozet"
+            options={[["none", "Yok"], ...BADGE_PRESETS.map((b) => [b, b] as [string, string]), ["custom", "Kendim yazayım"]]}
+            value={badgeKind}
+            onChange={setBadgeKind}
+            size="sm"
+          />
+          {badgeKind === "custom" && (
+            <input
+              aria-label="Rozet yazısı"
+              value={badgeCustom}
+              onChange={(e) => setBadgeCustom(e.target.value)}
+              maxLength={24}
+              placeholder="Örn: 2 AL 1 ÖDE"
+              className={inputClass}
+            />
+          )}
+          <div className="space-y-1.5">
+            <label htmlFor="image-date" className="text-sm font-medium">
+              Tarih / saat <span className="font-normal text-muted-foreground">(isteğe bağlı)</span>
+            </label>
+            <input
+              id="image-date"
+              value={dateLine}
+              onChange={(e) => setDateLine(e.target.value)}
+              maxLength={40}
+              placeholder="Örn: Cuma 14:00-17:00"
+              className={inputClass}
+            />
+          </div>
+          <ChipGroup label="Alt satır" options={ctaOptions} value={ctaKey} onChange={setCtaKey} size="sm" />
+          {ctaKey === "custom" && (
+            <input
+              aria-label="Alt satır yazısı"
+              value={ctaCustom}
+              onChange={(e) => setCtaCustom(e.target.value)}
+              maxLength={50}
+              placeholder="Örn: Paket servis için arayın"
+              className={inputClass}
+            />
+          )}
+        </div>
+
+        {hasPhoto && (
+          <div className="space-y-3 rounded-lg border p-3">
+            <p className="text-sm font-semibold">Fotoğraf ayarı</p>
+            <div className="flex flex-wrap gap-1.5">
+              {FILTER_PRESETS.map((p) => {
+                const active = JSON.stringify(p.filters) === JSON.stringify(filters);
+                return (
+                  <button
+                    key={p.label}
+                    type="button"
+                    onClick={() => setFilters(p.filters)}
+                    aria-pressed={active}
+                    className={cn(
+                      "rounded-full border px-2.5 py-1 text-xs transition-colors",
+                      active ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent"
+                    )}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
+            {(Object.keys(FILTER_LABELS) as (keyof PhotoFilters)[]).map((key) => (
+              <label key={key} className="grid grid-cols-[5rem_1fr_2.5rem] items-center gap-2 text-sm">
+                {FILTER_LABELS[key]}
+                <input
+                  type="range"
+                  min={-50}
+                  max={50}
+                  step={5}
+                  value={filters[key]}
+                  onChange={(e) => setFilters((f) => ({ ...f, [key]: Number(e.target.value) }))}
+                  className="accent-primary"
+                />
+                <span className="text-right text-xs tabular-nums text-muted-foreground">{filters[key]}</span>
+              </label>
+            ))}
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={download} disabled={!ready}>
@@ -387,7 +573,7 @@ export function PostImageMaker({
         </div>
       </div>
 
-      <div className="flex items-start justify-center">
+      <div className="order-first flex items-start justify-center md:order-last md:sticky md:top-4 md:self-start">
         <canvas
           ref={canvasRef}
           width={width}
@@ -396,8 +582,8 @@ export function PostImageMaker({
           aria-label="Paylaşım görseli önizlemesi"
           className={cn(
             "h-auto rounded-xl border shadow-sm transition-opacity",
-            format === "story" ? "w-[220px]" : "w-[280px]",
-            ready ? "opacity-100" : "opacity-50"
+            format === "story" ? "w-[200px] md:w-[240px]" : "w-[260px] md:w-[300px]",
+            ready ? "opacity-100" : "opacity-60"
           )}
         />
       </div>
