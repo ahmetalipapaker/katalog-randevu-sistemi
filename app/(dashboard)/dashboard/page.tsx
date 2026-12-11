@@ -145,9 +145,11 @@ export default async function DashboardPage() {
         <Link href="/dashboard/catalog" className={cn(buttonVariants())}>
           Kataloğu Düzenle
         </Link>
-        <Link href="/dashboard/appointments" className={cn(buttonVariants({ variant: "outline" }))}>
-          Tüm Randevular
-        </Link>
+        {business.booking_enabled !== false && (
+          <Link href="/dashboard/appointments" className={cn(buttonVariants({ variant: "outline" }))}>
+            Tüm Randevular
+          </Link>
+        )}
       </div>
       <QrCodeCard slug={business.slug} />
 

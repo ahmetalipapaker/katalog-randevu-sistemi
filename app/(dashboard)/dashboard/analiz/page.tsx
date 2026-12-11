@@ -46,7 +46,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const visits = ev?.visits ?? 0;
   const actionTotal = (e: typeof ev) =>
     e ? (e.actions.whatsapp ?? 0) + (e.actions.directions ?? 0) + (e.actions.instagram ?? 0) : 0;
-  const useVisitHeat = tracking && visits >= 10;
+  const useVisitHeat = tracking && (visits >= 10 || !bookingEnabled);
 
   return (
     <div className="max-w-4xl space-y-6">

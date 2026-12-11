@@ -42,8 +42,8 @@ export function KpiCard({
       >
         <Icon className="h-3.5 w-3.5" aria-hidden />
         {change === null ? "Kıyas için veri yok" : `${change > 0 ? "+" : ""}%${change}`}
-        {hint && <span className="text-muted-foreground"> · {hint}</span>}
       </p>
+      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
     </div>
   );
 }
@@ -197,17 +197,20 @@ export function RankedBars({
 
 export function Funnel({ steps }: { steps: { label: string; value: number }[] }) {
   const top = Math.max(1, steps[0]?.value ?? 1);
+  // Visits only started being counted recently, so later steps can outnumber them for a while.
+  const overflow = steps.some((s) => s.value > top);
   return (
+    <div className="space-y-2">
     <ol className="space-y-2">
       {steps.map((s, i) => {
-        const pct = Math.round((s.value / top) * 100);
+        const pct = Math.min(100, Math.round((s.value / top) * 100));
         return (
           <li key={s.label} className="text-sm">
             <div className="flex items-baseline justify-between gap-2">
               <span>{s.label}</span>
               <span className="tabular-nums">
                 <span className="font-semibold">{s.value}</span>
-                {i > 0 && <span className="ml-1 text-xs text-muted-foreground">(%{pct})</span>}
+                {i > 0 && !overflow && <span className="ml-1 text-xs text-muted-foreground">(%{pct})</span>}
               </span>
             </div>
             <div className="mt-1 h-3 rounded-[4px] bg-muted">
@@ -217,5 +220,11 @@ export function Funnel({ steps }: { steps: { label: string; value: number }[] })
         );
       })}
     </ol>
+    {overflow && (
+      <p className="text-xs text-muted-foreground">
+        Ziyaret sayımı yeni başladı; daha önceki kayıtlar da sayıldığı için oranlar birkaç gün içinde oturacak.
+      </p>
+    )}
+    </div>
   );
 }
