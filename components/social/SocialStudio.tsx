@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Camera, Clock, History, Lightbulb, PenLine, RefreshCw, Scissors, Smile, Sparkles } from "lucide-react";
+import { Camera, Clock, History, ImageIcon, Lightbulb, PenLine, RefreshCw, Scissors, Smile, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/dashboard/CopyButton";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,7 @@ import {
 } from "@/lib/social/ideas";
 import { generatePosts, rewriteVariant, type PostVariant, type StudioResult } from "@/lib/actions/social-studio";
 import type { StudioData } from "@/lib/data/social-studio";
+import { PostImageMaker } from "@/components/social/PostImageMaker";
 
 type CampaignKind = "none" | "discount" | "gift" | "custom";
 
@@ -285,19 +286,6 @@ export function SocialStudio({ data }: { data: StudioData }) {
                 {data.bestTime}
               </span>
             </p>
-            {item?.imageUrl && (
-              <div className="flex items-center gap-3 sm:col-span-2">
-                {/* eslint-disable-next-line @next/next/no-img-element -- stored product photo */}
-                <img src={item.imageUrl} alt="" className="h-16 w-16 rounded-lg object-cover" />
-                <p className="text-muted-foreground">
-                  {item.name} fotoğrafını kullanabilirsin.{" "}
-                  <a href={item.imageUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline">
-                    Fotoğrafı aç
-                  </a>{" "}
-                  (basılı tut, kaydet).
-                </p>
-              </div>
-            )}
           </div>
 
           {result.variants.map((v, index) => (
@@ -331,11 +319,44 @@ export function SocialStudio({ data }: { data: StudioData }) {
               </div>
             </article>
           ))}
+          <div className="space-y-3 rounded-xl border bg-card p-4">
+            <h3 className="flex items-center gap-2 font-semibold">
+              <ImageIcon className="h-4 w-4 text-primary" aria-hidden />
+              Görsel hazırla
+            </h3>
+            <PostImageMaker
+              key={result.link + result.variants.map((v) => v.storyText).join("|")}
+              brand={data.brand}
+              items={data.items}
+              defaultItemId={item?.id}
+              defaultFormat={platform === "instagram_post" ? "post" : "story"}
+              headlines={result.variants.map((v) => v.storyText).filter(Boolean)}
+            />
+          </div>
           <p className="text-xs text-muted-foreground">
             Metinlerdeki link ({result.link}) kimin nereden geldiğini Analiz&apos;de görebilmen için kaynak etiketi
             taşıyor.
           </p>
         </section>
+      )}
+
+      {!result && (
+        <details className="rounded-xl border bg-card p-4">
+          <summary className="flex cursor-pointer items-center gap-2 font-semibold">
+            <ImageIcon className="h-4 w-4" aria-hidden />
+            Sadece görsel hazırla <span className="text-xs font-normal text-muted-foreground">(hak harcamaz)</span>
+          </summary>
+          <div className="mt-4">
+            <PostImageMaker
+              key={idea?.id ?? "none"}
+              brand={data.brand}
+              items={data.items}
+              defaultItemId={item?.id}
+              defaultFormat="story"
+              headlines={idea ? [idea.title] : []}
+            />
+          </div>
+        </details>
       )}
 
       {/* Geçmiş */}

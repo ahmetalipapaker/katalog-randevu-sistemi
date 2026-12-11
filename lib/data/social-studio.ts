@@ -7,6 +7,7 @@ import { buildPostIdeas, type PostIdea, type ToneKey, TONES } from "@/lib/social
 import { suggestPostTime } from "@/lib/social/best-time";
 import { nowInIstanbul } from "@/lib/working-hours";
 import type { Business } from "@/lib/types/database";
+import type { ImageMakerBrand, ImageMakerItem } from "@/components/social/PostImageMaker";
 
 export type StudioHistoryEntry = {
   id: string;
@@ -19,7 +20,8 @@ export type StudioHistoryEntry = {
 
 export type StudioData = {
   ideas: PostIdea[];
-  items: { id: string; name: string; imageUrl: string | null }[];
+  items: ImageMakerItem[];
+  brand: ImageMakerBrand;
   history: StudioHistoryEntry[];
   used: number;
   bestTime: string;
@@ -74,7 +76,14 @@ export async function getStudioData(business: Business): Promise<StudioData> {
 
   return {
     ideas,
-    items: items.map((i) => ({ id: i.id, name: i.name, imageUrl: i.image_url })),
+    items: items.map((i) => ({
+      id: i.id,
+      name: i.name,
+      imageUrl: i.image_url,
+      price: i.price === null ? null : Number(i.price),
+      salePrice: i.sale_price === null || i.sale_price === undefined ? null : Number(i.sale_price),
+    })),
+    brand: { name: business.name, logoUrl: business.logo_url, themeColor: business.theme_color, slug: business.slug },
     history,
     used: countRes.count ?? 0,
     bestTime: suggestPostTime(grid, business.business_type),
