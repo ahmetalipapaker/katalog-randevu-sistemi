@@ -13,6 +13,7 @@ import {
   Compass,
   CreditCard,
   BarChart3,
+  Megaphone,
   Menu,
   X,
   type LucideIcon,
@@ -43,6 +44,7 @@ function getGroups(businessType: BusinessType | null): { title: string; links: N
       title: "Büyüme",
       links: [
         { href: "/dashboard/analiz", label: "Analiz", icon: BarChart3 },
+        { href: "/dashboard/paylasim", label: "Paylaşım Stüdyosu", icon: Megaphone },
         { href: "/dashboard/asistan", label: "AI Asistan", icon: Sparkles },
       ],
     },
