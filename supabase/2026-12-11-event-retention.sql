@@ -10,7 +10,7 @@
 -- Runs every night at 03:15 Istanbul time (00:15 UTC) via pg_cron.
 -- Safe to run more than once.
 
-create extension if not exists pg_cron;
+create extension if not exists pg_cron with schema pg_catalog;
 
 -- Lets the content_view_counts RPC and the cleanup find rows by date.
 create index if not exists content_views_business_time_idx
