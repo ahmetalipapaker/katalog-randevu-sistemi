@@ -27,6 +27,7 @@ export function ItemCard({ item, businessType, businessId, likeCount, isPopular 
   const [dislikeOpen, setDislikeOpen] = useState(false);
   const [message, setMessage] = useState("");
   const [dislikeSent, setDislikeSent] = useState(false);
+  const onSale = item.sale_price != null && item.sale_price < item.price;
 
   useEffect(() => {
     setLiked(localStorage.getItem(likedKey(item.id)) === "1");
@@ -55,7 +56,10 @@ export function ItemCard({ item, businessType, businessId, likeCount, isPopular 
 
   return (
     <>
-      <div className="rounded-2xl border bg-card p-3 shadow-sm transition-shadow duration-200 hover:shadow-md">
+      <div
+        id={`pitem-${item.id}`}
+        className="scroll-mt-20 rounded-2xl border bg-card p-3 shadow-sm transition-shadow duration-200 hover:shadow-md"
+      >
         <div className="flex items-start gap-3">
           {item.image_url && (
             <button
@@ -77,7 +81,14 @@ export function ItemCard({ item, businessType, businessId, likeCount, isPopular 
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-3">
               <p className="font-medium leading-snug">{item.name}</p>
-              <p className="shrink-0 font-semibold text-primary">{formatPrice(item.price)}</p>
+              {onSale ? (
+                <p className="shrink-0 text-right leading-tight">
+                  <span className="block text-xs text-muted-foreground line-through">{formatPrice(item.price)}</span>
+                  <span className="font-semibold text-primary">{formatPrice(item.sale_price!)}</span>
+                </p>
+              ) : (
+                <p className="shrink-0 font-semibold text-primary">{formatPrice(item.price)}</p>
+              )}
             </div>
             {item.description && <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{item.description}</p>}
             {businessType === "barber" && item.duration_minutes && (
@@ -85,13 +96,16 @@ export function ItemCard({ item, businessType, businessId, likeCount, isPopular 
             )}
 
             <div className="mt-2 flex items-center justify-between gap-2">
-              {isPopular ? (
-                <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground">
-                  Çok beğenilen
-                </span>
-              ) : (
-                <span />
-              )}
+              <div className="flex flex-wrap gap-1">
+                {onSale && (
+                  <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-semibold text-white">Fırsat</span>
+                )}
+                {isPopular && (
+                  <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground">
+                    Çok beğenilen
+                  </span>
+                )}
+              </div>
               <div className="flex items-center gap-1">
                 <button
                   type="button"

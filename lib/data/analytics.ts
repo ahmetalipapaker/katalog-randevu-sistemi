@@ -1,8 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
 import type { Business } from "@/lib/types/database";
+import { nowInIstanbul } from "@/lib/working-hours";
+
+// Months start at midnight Istanbul time, not at the server's UTC midnight.
+export function istanbulMonthStart(): { date: string; timestamp: string } {
+  const date = `${nowInIstanbul().date.slice(0, 8)}01`;
+  return { date, timestamp: `${date}T00:00:00+03:00` };
+}
 
 export type BusinessAnalytics = {
   totalThisMonth: number;
+  // Bookings later this month that haven't happened yet; not part of totalThisMonth.
+  upcomingThisMonth: number;
   confirmedCount: number;
   cancelledCount: number;
   // Only meaningful for barber-type businesses — table reservations never
@@ -18,6 +27,7 @@ export type BusinessAnalytics = {
 type AppointmentRow = {
   status: string;
   customer_phone: string;
+  appointment_date: string;
   appointment_time: string;
   service_id: string | null;
   services_or_items: { categories: { name: string } | null } | null;
@@ -27,14 +37,13 @@ export async function getBusinessAnalytics(business: Business): Promise<Business
   const supabase = await createClient();
   const hasServiceData = business.business_type === "barber";
 
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  const monthStartIso = monthStart.toISOString().slice(0, 10);
+  const monthStartIso = istanbulMonthStart().date;
+  const now = nowInIstanbul();
 
   const [{ data }, { data: items }] = await Promise.all([
     supabase
       .from("appointments")
-      .select("status, customer_phone, appointment_time, service_id, services_or_items(categories(name))")
+      .select("status, customer_phone, appointment_date, appointment_time, service_id, services_or_items(categories(name))")
       .eq("business_id", business.id)
       .gte("appointment_date", monthStartIso),
     hasServiceData
@@ -42,7 +51,13 @@ export async function getBusinessAnalytics(business: Business): Promise<Business
       : Promise.resolve({ data: null }),
   ]);
 
-  const appointments = (data ?? []) as unknown as AppointmentRow[];
+  const all = (data ?? []) as unknown as AppointmentRow[];
+  const hasHappened = (a: AppointmentRow) =>
+    a.appointment_date < now.date ||
+    (a.appointment_date === now.date &&
+      Number(a.appointment_time.slice(0, 2)) * 60 + Number(a.appointment_time.slice(3, 5)) <= now.minutes);
+  const appointments = all.filter(hasHappened);
+  const upcomingThisMonth = all.filter((a) => !hasHappened(a) && a.status !== "cancelled").length;
 
   const categoryCounts = new Map<string, number>();
   const itemCounts = new Map<string, number>();
@@ -80,6 +95,7 @@ export async function getBusinessAnalytics(business: Business): Promise<Business
 
   return {
     totalThisMonth: appointments.length,
+    upcomingThisMonth,
     confirmedCount: appointments.filter((a) => a.status === "confirmed").length,
     cancelledCount: appointments.filter((a) => a.status === "cancelled").length,
     hasServiceData,
@@ -105,9 +121,7 @@ export type EngagementStats = {
 export async function getEngagementStats(business: Business): Promise<EngagementStats> {
   const supabase = await createClient();
 
-  const monthStart = new Date();
-  monthStart.setDate(1);
-  const monthStartIso = monthStart.toISOString();
+  const monthStartIso = istanbulMonthStart().timestamp;
 
   const [{ data: categories }, { data: items }, { data: views }, { data: reactions }] = await Promise.all([
     supabase.from("categories").select("id, name").eq("business_id", business.id),

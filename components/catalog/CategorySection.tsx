@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { updateCategory, deleteCategory, type CatalogActionState } from "@/lib/actions/catalog";
+import { useActionState, useState, useTransition } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { updateCategory, deleteCategory, moveCategory, type CatalogActionState } from "@/lib/actions/catalog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ImageUploadField } from "@/components/settings/ImageUploadField";
@@ -20,9 +21,19 @@ interface CategorySectionProps {
   items: ServiceOrItem[];
   businessId: string;
   businessType: BusinessType;
+  isFirst?: boolean;
+  isLast?: boolean;
 }
 
-export function CategorySection({ category, items, businessId, businessType }: CategorySectionProps) {
+export function CategorySection({
+  category,
+  items,
+  businessId,
+  businessType,
+  isFirst = false,
+  isLast = false,
+}: CategorySectionProps) {
+  const [movePending, startMove] = useTransition();
   const [isRenaming, setIsRenaming] = useState(false);
   const [isAddingItem, setIsAddingItem] = useState(false);
 
@@ -31,7 +42,7 @@ export function CategorySection({ category, items, businessId, businessType }: C
   const deleteWithId = category ? deleteCategory.bind(null, category.id) : undefined;
 
   return (
-    <div className="rounded-lg border">
+    <div id={category ? `cat-${category.id}` : "cat-none"} className="scroll-mt-24 rounded-lg border">
       <div className="flex items-center justify-between border-b bg-muted/40 px-4 py-3">
         {isRenaming && category ? (
           <form
@@ -69,6 +80,28 @@ export function CategorySection({ category, items, businessId, businessType }: C
 
         {category && !isRenaming && (
           <div className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-8 w-8 px-0"
+              disabled={movePending || isFirst}
+              onClick={() => startMove(async () => void (await moveCategory(category.id, -1)))}
+              aria-label="Kategoriyi yukarı taşı"
+              title="Kategoriyi yukarı taşı"
+            >
+              <ArrowUp className="h-4 w-4" />
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="h-8 w-8 px-0"
+              disabled={movePending || isLast}
+              onClick={() => startMove(async () => void (await moveCategory(category.id, 1)))}
+              aria-label="Kategoriyi aşağı taşı"
+              title="Kategoriyi aşağı taşı"
+            >
+              <ArrowDown className="h-4 w-4" />
+            </Button>
             <Button size="sm" variant="ghost" onClick={() => setIsRenaming(true)}>
               Yeniden Adlandır
             </Button>
@@ -93,8 +126,14 @@ export function CategorySection({ category, items, businessId, businessType }: C
       </div>
 
       <div className="divide-y">
-        {items.map((item) => (
-          <ItemRow key={item.id} item={item} businessType={businessType} />
+        {items.map((item, index) => (
+          <ItemRow
+            key={item.id}
+            item={item}
+            businessType={businessType}
+            isFirst={index === 0}
+            isLast={index === items.length - 1}
+          />
         ))}
         {items.length === 0 && !isAddingItem && (
           <p className="px-4 py-3 text-sm text-muted-foreground">Bu kategoride henüz ürün/hizmet yok.</p>

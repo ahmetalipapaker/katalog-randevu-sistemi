@@ -64,6 +64,22 @@ export function ItemForm({ businessId, categoryId, businessType, item, onDone }:
       </div>
 
       <div className="space-y-1">
+        <Label htmlFor={`sale-${fieldId}`}>Kampanya fiyatı (isteğe bağlı)</Label>
+        <Input
+          id={`sale-${fieldId}`}
+          name="sale_price"
+          type="number"
+          step="0.01"
+          min="0"
+          defaultValue={item?.sale_price ?? ""}
+          placeholder="Boş bırakırsan kampanya yok"
+        />
+        <p className="text-xs text-muted-foreground">
+          Doldurursan müşteri sayfasında eski fiyatın üstü çizilir ve &quot;Fırsat&quot; etiketi çıkar.
+        </p>
+      </div>
+
+      <div className="space-y-1">
         <Label htmlFor={`description-${fieldId}`}>Açıklama</Label>
         <Textarea id={`description-${fieldId}`} name="description" defaultValue={item?.description ?? ""} rows={2} />
       </div>
@@ -100,6 +116,16 @@ export function ItemForm({ businessId, categoryId, businessType, item, onDone }:
           className="h-4 w-4 rounded border-input"
         />
         Müşterilere görünsün (aktif)
+      </label>
+
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          name="is_featured"
+          defaultChecked={item?.is_featured === true}
+          className="h-4 w-4 rounded border-input"
+        />
+        ⭐ Öne çıkar (müşteri sayfasının en üstünde görünsün)
       </label>
 
       {state.error && <p className="text-sm text-destructive">{state.error}</p>}

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronLeft, ImageOff } from "lucide-react";
 import { ItemCard } from "./ItemCard";
+import { FeaturedStrip, scrollToPublicItem } from "./FeaturedStrip";
 import { logContentView } from "@/lib/actions/public-tracking";
 import { cn } from "@/lib/utils";
 import type { BusinessType, Category, ServiceOrItem } from "@/lib/types/database";
@@ -15,6 +16,7 @@ interface CategoryBrowserProps {
   businessId: string;
   likeCounts: Record<string, number>;
   popularIds: string[];
+  featured: ServiceOrItem[];
 }
 
 const UNCATEGORIZED_ID = "__uncategorized__";
@@ -28,6 +30,7 @@ export function CategoryBrowser({
   businessId,
   likeCounts,
   popularIds,
+  featured,
 }: CategoryBrowserProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const noun = businessType === "barber" ? "hizmet" : "ürün";
@@ -51,8 +54,15 @@ export function CategoryBrowser({
     logContentView(businessId, "category", targetId).catch(() => {});
   }
 
+  function openFeatured(item: ServiceOrItem) {
+    setSelectedId(item.category_id ?? UNCATEGORIZED_ID);
+    window.setTimeout(() => scrollToPublicItem(item.id), 80);
+  }
+
   if (selectedId === null) {
     return (
+      <div className="space-y-5">
+      <FeaturedStrip items={featured} businessId={businessId} onSelect={openFeatured} />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {tiles.map((tile, i) => (
           <button
@@ -82,6 +92,7 @@ export function CategoryBrowser({
             </div>
           </button>
         ))}
+      </div>
       </div>
     );
   }

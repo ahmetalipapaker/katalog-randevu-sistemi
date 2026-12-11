@@ -23,19 +23,33 @@ export async function getPublicCatalog(
   businessId: string
 ): Promise<{ categories: Category[]; items: ServiceOrItem[] }> {
   const supabase = await createClient();
-  const [{ data: categories }, { data: items }] = await Promise.all([
+  const [{ data: categories }, { data: orderedItems, error: itemsError }] = await Promise.all([
     supabase
       .from("categories")
       .select("*")
       .eq("business_id", businessId)
-      .order("sort_order", { ascending: true }),
+      .order("sort_order", { ascending: true })
+      .order("created_at", { ascending: true }),
     supabase
       .from("services_or_items")
       .select("*")
       .eq("business_id", businessId)
       .eq("is_active", true)
-      .order("created_at", { ascending: true }),
+      .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true }),
   ]);
+
+  let items = orderedItems;
+  // 42703 = column missing: the 2026-12-11 SQL hasn't been run yet.
+  if (itemsError?.code === "42703") {
+    const { data: fallback } = await supabase
+      .from("services_or_items")
+      .select("*")
+      .eq("business_id", businessId)
+      .eq("is_active", true)
+      .order("created_at", { ascending: true });
+    items = fallback;
+  }
 
   return { categories: categories ?? [], items: items ?? [] };
 }

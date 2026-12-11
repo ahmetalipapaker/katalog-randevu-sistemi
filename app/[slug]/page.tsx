@@ -10,6 +10,7 @@ import { buildDirectionsUrl, buildMapEmbedUrl } from "@/lib/maps";
 import { getCatalogLabel } from "@/lib/business-categories";
 import { CategoryGroup } from "./CategoryGroup";
 import { CategoryBrowser } from "./CategoryBrowser";
+import { FeaturedStrip } from "./FeaturedStrip";
 import { BookingButton } from "./BookingButton";
 import { CustomerAssistantWidget } from "./CustomerAssistantWidget";
 import { ShareButton } from "./ShareButton";
@@ -41,6 +42,7 @@ export default async function PublicBusinessPage({
   ]);
   const uncategorized = items.filter((item) => !item.category_id);
   const isEmpty = categories.length === 0 && uncategorized.length === 0;
+  const featured = items.filter((item) => item.is_featured === true).slice(0, 8);
 
   const popularIds = Object.entries(likeCounts)
     .filter(([, count]) => count >= POPULAR_MIN_LIKES)
@@ -168,6 +170,8 @@ export default async function PublicBusinessPage({
             Henüz {business.business_type === "barber" ? "hizmet" : "ürün"} eklenmemiş.
           </p>
         ) : categories.length === 0 ? (
+          <div className="space-y-5">
+          <FeaturedStrip items={featured} businessId={business.id} />
           <CategoryGroup
             category={null}
             items={uncategorized}
@@ -176,6 +180,7 @@ export default async function PublicBusinessPage({
             likeCounts={likeCounts}
             popularIds={popularIds}
           />
+          </div>
         ) : (
           <CategoryBrowser
             categories={categories}
@@ -185,6 +190,7 @@ export default async function PublicBusinessPage({
             businessId={business.id}
             likeCounts={likeCounts}
             popularIds={popularIds}
+            featured={featured}
           />
         )}
       </main>

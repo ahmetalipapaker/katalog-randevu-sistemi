@@ -41,6 +41,8 @@ export type Business = {
   customer_ai_enabled: boolean;
   is_test_account: boolean;
   working_hours: WorkingHours | null;
+  booking_enabled: boolean;
+  social_tone: string | null;
   created_at: string;
 };
 
@@ -63,6 +65,9 @@ export type ServiceOrItem = {
   duration_minutes: number | null;
   image_url: string | null;
   is_active: boolean;
+  is_featured: boolean;
+  sale_price: number | null;
+  sort_order: number;
   created_at: string;
 };
 
@@ -85,6 +90,7 @@ export type Appointment = {
   appointment_time: string;
   end_time: string | null;
   status: AppointmentStatus;
+  confirmed_at: string | null;
   created_at: string;
 };
 
@@ -122,6 +128,8 @@ export type BusinessInsert = {
   business_type: BusinessType;
   customer_ai_enabled?: boolean;
   working_hours?: WorkingHours | null;
+  booking_enabled?: boolean;
+  social_tone?: string | null;
 };
 export type BusinessUpdate = Partial<Omit<BusinessInsert, "owner_id" | "slug">>;
 
@@ -151,6 +159,9 @@ export type ServiceOrItemInsert = {
   duration_minutes?: number | null;
   image_url?: string | null;
   is_active?: boolean;
+  is_featured?: boolean;
+  sale_price?: number | null;
+  sort_order?: number;
 };
 export type ServiceOrItemUpdate = Partial<Omit<ServiceOrItemInsert, "business_id">>;
 
@@ -226,6 +237,8 @@ export type BusinessInsight = {
   recommendation: string;
   social_content: string | null;
   generated_at: string;
+  checkup?: unknown;
+  checkup_generated_at?: string | null;
 };
 
 export type ContentViewTargetType = "category" | "item";
@@ -242,6 +255,38 @@ export type ContentViewInsert = {
   business_id: string;
   target_type: ContentViewTargetType;
   target_id?: string | null;
+};
+
+export type PageEventKind = "visit" | "whatsapp" | "directions" | "instagram" | "share" | "booking_open";
+
+export type PageEvent = {
+  id: string;
+  business_id: string;
+  kind: PageEventKind;
+  source: string | null;
+  created_at: string;
+};
+
+export type PageEventInsert = {
+  business_id: string;
+  kind: PageEventKind;
+  source?: string | null;
+};
+
+export type SocialPostRow = {
+  id: string;
+  business_id: string;
+  topic: string;
+  answers: Record<string, string>;
+  variants: unknown;
+  created_at: string;
+};
+
+export type SocialPostInsert = {
+  business_id: string;
+  topic: string;
+  answers?: Record<string, string>;
+  variants?: unknown;
 };
 
 export type ReactionType = "like" | "dislike";
@@ -294,6 +339,8 @@ export interface Database {
       item_reactions: TableDefinition<ItemReaction, ItemReactionInsert, Partial<ItemReactionInsert>>;
       customer_ai_usage: TableDefinition<CustomerAiUsage, CustomerAiUsage, Partial<CustomerAiUsage>>;
       push_subscriptions: TableDefinition<PushSubscriptionRow, PushSubscriptionInsert, Partial<PushSubscriptionInsert>>;
+      page_events: TableDefinition<PageEvent, PageEventInsert, Partial<PageEventInsert>>;
+      social_posts: TableDefinition<SocialPostRow, SocialPostInsert, Partial<SocialPostInsert>>;
     };
     Views: {
       appointment_availability: ViewDefinition<AppointmentAvailabilityRow>;
@@ -311,6 +358,14 @@ export interface Database {
       redeem_promo_code: {
         Args: { p_business_id: string; p_code: string };
         Returns: string;
+      };
+      page_event_counts: {
+        Args: { p_business_id: string; p_from: string; p_to: string };
+        Returns: { day: string; hour: number; kind: string; source: string; n: number }[];
+      };
+      content_view_counts: {
+        Args: { p_business_id: string; p_from: string; p_to: string };
+        Returns: { target_type: string; target_id: string | null; n: number }[];
       };
       increment_customer_ai_usage: {
         Args: { p_business_id: string; p_daily_limit: number };
