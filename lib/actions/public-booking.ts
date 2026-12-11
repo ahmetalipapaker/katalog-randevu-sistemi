@@ -76,13 +76,16 @@ export async function createBooking(input: BookingInput): Promise<BookingActionS
   const supabase = await createClient();
 
   const [{ data: business }, { data: service }] = await Promise.all([
-    supabase.from("businesses").select("name, business_type, working_hours").eq("id", input.businessId).maybeSingle(),
+    supabase.from("businesses").select("*").eq("id", input.businessId).maybeSingle(),
     input.serviceId
       ? supabase.from("services_or_items").select("name, duration_minutes").eq("id", input.serviceId).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
   // A missing row or column falls back to the default hours; an unknown
   // business id is still rejected by the appointments foreign key below.
+  if (business?.booking_enabled === false) {
+    return { error: "Bu işletme şu an online randevu/rezervasyon almıyor." };
+  }
   const dayHours = getHoursForDate(getWorkingHours(business?.working_hours), input.date);
   const durationMinutes = service?.duration_minutes ?? SLOT_STEP_MINUTES;
   if (!isBookableTime(input.date, input.time, dayHours, durationMinutes)) {

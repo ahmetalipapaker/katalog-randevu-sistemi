@@ -3,12 +3,15 @@
 import { useState } from "react";
 import { Check, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { trackPageEvent } from "./PageTracking";
 
-export function ShareButton({ title, className }: { title: string; className?: string }) {
+export function ShareButton({ businessId, title, className }: { businessId: string; title: string; className?: string }) {
   const [copied, setCopied] = useState(false);
 
   async function handleShare() {
-    const url = window.location.href;
+    // Clean link tagged as a customer share, so the sharer's own source doesn't travel with it.
+    const url = `${window.location.origin}${window.location.pathname}?k=paylasim`;
+    trackPageEvent(businessId, "share");
     if (navigator.share) {
       try {
         await navigator.share({ title, url });

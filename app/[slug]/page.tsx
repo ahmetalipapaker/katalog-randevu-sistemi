@@ -14,6 +14,7 @@ import { FeaturedStrip } from "./FeaturedStrip";
 import { BookingButton } from "./BookingButton";
 import { CustomerAssistantWidget } from "./CustomerAssistantWidget";
 import { ShareButton } from "./ShareButton";
+import { PageVisitTracker, TrackedLink } from "./PageTracking";
 
 const POPULAR_MIN_LIKES = 3;
 const POPULAR_MAX_ITEMS = 3;
@@ -63,21 +64,26 @@ export default async function PublicBusinessPage({
       business.instagram_url || business.whatsapp_number ? (
         <div className="flex gap-2">
           {business.whatsapp_number && (
-            <a
+            <TrackedLink
+              businessId={business.id}
+              kind="whatsapp"
               href={whatsappHref(business.whatsapp_number)}
-              target="_blank"
-              rel="noopener noreferrer"
               className={quickActionClass}
             >
               <MessageCircle className="h-4 w-4" />
               WhatsApp
-            </a>
+            </TrackedLink>
           )}
           {business.instagram_url && (
-            <a href={business.instagram_url} target="_blank" rel="noopener noreferrer" className={quickActionClass}>
+            <TrackedLink
+              businessId={business.id}
+              kind="instagram"
+              href={business.instagram_url}
+              className={quickActionClass}
+            >
               <Instagram className="h-4 w-4" />
               Instagram
-            </a>
+            </TrackedLink>
           )}
         </div>
       ) : null,
@@ -101,11 +107,11 @@ export default async function PublicBusinessPage({
           {/* eslint-disable-next-line @next/next/no-img-element -- arbitrary user-entered URL, not restricted to next/image's allowlisted domains */}
           <img src={business.cover_image_url} alt="" className="h-full w-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-b from-transparent from-40% to-[var(--page-bg)]" />
-          <ShareButton title={business.name} className="absolute right-3 top-3" />
+          <ShareButton businessId={business.id} title={business.name} className="absolute right-3 top-3" />
         </div>
       ) : (
         <div className="flex justify-end px-4 pt-4">
-          <ShareButton title={business.name} className="border bg-card" />
+          <ShareButton businessId={business.id} title={business.name} className="border bg-card" />
         </div>
       )}
 
@@ -144,10 +150,10 @@ export default async function PublicBusinessPage({
               <p className="line-clamp-2 min-w-0 flex-1 text-sm text-muted-foreground">
                 {business.address || "Konumumuz Google Haritalar'da"}
               </p>
-              <a
+              <TrackedLink
+                businessId={business.id}
+                kind="directions"
                 href={directionsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
                 className={cn(
                   "flex shrink-0 items-center gap-1.5 bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition-all duration-200 hover:opacity-90 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   getButtonRadiusClass(business.button_style)
@@ -155,7 +161,7 @@ export default async function PublicBusinessPage({
               >
                 <Navigation className="h-4 w-4" aria-hidden />
                 Yol Tarifi
-              </a>
+              </TrackedLink>
             </div>
           </div>
         )}
@@ -195,7 +201,8 @@ export default async function PublicBusinessPage({
         )}
       </main>
 
-      <BookingButton business={business} items={items} staff={staff} />
+      <PageVisitTracker businessId={business.id} />
+      {business.booking_enabled !== false && <BookingButton business={business} items={items} staff={staff} />}
 
       {business.customer_ai_enabled && business.plan === "pro" && (
         <CustomerAssistantWidget businessId={business.id} catalogLabel={catalogLabel} accentColor={accentColor} />

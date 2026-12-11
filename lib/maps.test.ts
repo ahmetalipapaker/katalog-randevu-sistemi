@@ -67,3 +67,20 @@ describe("buildMapEmbedUrl", () => {
     expect(buildMapEmbedUrl(null, "https://maps.app.goo.gl/AbC123")).toBeNull();
   });
 });
+
+import { sanitizeSource, sourceFromReferrer } from "./page-sources";
+
+describe("page sources", () => {
+  it("keeps only simple tags", () => {
+    expect(sanitizeSource(" Instagram ")).toBe("instagram");
+    expect(sanitizeSource("<script>")).toBeNull();
+    expect(sanitizeSource("")).toBeNull();
+  });
+  it("guesses the source from the referrer", () => {
+    expect(sourceFromReferrer("https://l.instagram.com/?u=x", "app.com")).toBe("instagram");
+    expect(sourceFromReferrer("https://www.google.com/", "app.com")).toBe("google");
+    expect(sourceFromReferrer("https://maps.app.goo.gl/x", "app.com")).toBe("maps");
+    expect(sourceFromReferrer("https://app.com/x", "app.com")).toBe("direct");
+    expect(sourceFromReferrer("", "app.com")).toBe("direct");
+  });
+});

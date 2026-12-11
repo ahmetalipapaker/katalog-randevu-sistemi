@@ -7,6 +7,7 @@ import { getBookingCtaLabel } from "@/lib/business-categories";
 import { SLOT_STEP_MINUTES, getHoursForJsDay, getWorkingHours, timeToMinutes } from "@/lib/working-hours";
 import { cn } from "@/lib/utils";
 import { AppointmentModal } from "./AppointmentModal";
+import { trackPageEvent } from "./PageTracking";
 import type { Business, ServiceOrItem, Staff } from "@/lib/types/database";
 
 export function BookingButton({
@@ -48,7 +49,10 @@ export function BookingButton({
           <Button
             size="lg"
             className={cn("attention-pulse shrink-0 px-6", getButtonRadiusClass(business.button_style))}
-            onClick={() => setOpen(true)}
+            onClick={() => {
+              setOpen(true);
+              trackPageEvent(business.id, "booking_open");
+            }}
           >
             {label}
           </Button>

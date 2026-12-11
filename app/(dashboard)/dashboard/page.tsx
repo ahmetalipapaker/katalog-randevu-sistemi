@@ -84,6 +84,27 @@ export default async function DashboardPage() {
 
       <PushNotificationsCard />
 
+      {business.booking_enabled === false ? (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Online randevu kapalı</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm text-muted-foreground">
+            <p>
+              Müşterilerin sayfanı dijital katalog olarak görüyor; WhatsApp, Yol Tarifi ve Instagram dokunuşlarını
+              Analiz&apos;de takip edebilirsin. Randevu almak istersen Ayarlar&apos;dan açabilirsin.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/dashboard/analiz" className={cn(buttonVariants({ size: "sm" }))}>
+                Analiz&apos;e git
+              </Link>
+              <Link href="/dashboard/settings" className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
+                Ayarlar
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
       <Card>
         <CardHeader className="flex flex-row items-baseline justify-between space-y-0 pb-3">
           <CardTitle className="text-base">Bugün</CardTitle>
@@ -118,6 +139,7 @@ export default async function DashboardPage() {
           )}
         </CardContent>
       </Card>
+      )}
 
       <div className="flex gap-2">
         <Link href="/dashboard/catalog" className={cn(buttonVariants())}>

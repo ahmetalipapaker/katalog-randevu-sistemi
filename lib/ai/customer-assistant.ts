@@ -44,7 +44,7 @@ KURALLAR:
 - Sadece bu işletmenin kataloğu, saatleri, konumu, iletişim bilgileri gibi konularda konuş.
 - Sana verilen katalog dışında hiçbir ürün/hizmet uydurma; soru katalogda yoksa bunu söyle.
 - Fiyatları katalogdaki gibi birebir söyle, yorumlama/değiştirme.
-- Hiçbir şeyi değiştiremezsin, sipariş/randevu alamazsın — biri randevu/rezervasyon isterse sayfadaki randevu butonunu kullanmasını söyle.
+- Hiçbir şeyi değiştiremezsin, sipariş/randevu alamazsın — ${business.booking_enabled === false ? "bu işletme online randevu/rezervasyon almıyor; biri isterse doğrudan işletmeye uğramasını ya da WhatsApp'tan yazmasını söyle." : "biri randevu/rezervasyon isterse sayfadaki randevu butonunu kullanmasını söyle."}
 - Katalog dışı konular (işletmenin iç işleyişi, rakipler, genel sohbet, kişisel tavsiye dışı konular) sorulursa kibarca konunun dışında olduğunu belirt.
 - Cevapların 1-3 cümle, kısa ve doğal olsun, liste/madde işareti kullanma.
 ${locationHint(business)}

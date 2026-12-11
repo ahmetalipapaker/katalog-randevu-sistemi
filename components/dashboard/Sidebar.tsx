@@ -29,15 +29,15 @@ const PLAN_LABELS: Record<BusinessPlan, string> = {
   pro: "Pro plan",
 };
 
-function getGroups(businessType: BusinessType | null): { title: string; links: NavLink[] }[] {
+function getGroups(businessType: BusinessType | null, bookingEnabled: boolean): { title: string; links: NavLink[] }[] {
   return [
     {
       title: "İşletme",
       links: [
         { href: "/dashboard", label: "Genel Bakış", icon: LayoutDashboard },
         { href: "/dashboard/catalog", label: "Katalog Yönetimi", icon: BookOpen },
-        { href: "/dashboard/appointments", label: "Randevular", icon: CalendarDays },
-        ...(businessType === "barber" ? [{ href: "/dashboard/staff", label: "Çalışanlar", icon: Users }] : []),
+        ...(bookingEnabled ? [{ href: "/dashboard/appointments", label: "Randevular", icon: CalendarDays }] : []),
+        ...(bookingEnabled && businessType === "barber" ? [{ href: "/dashboard/staff", label: "Çalışanlar", icon: Users }] : []),
       ],
     },
     {
@@ -59,11 +59,15 @@ function getGroups(businessType: BusinessType | null): { title: string; links: N
   ];
 }
 
-const BOTTOM_TABS: NavLink[] = [
-  { href: "/dashboard", label: "Bugün", icon: LayoutDashboard },
-  { href: "/dashboard/appointments", label: "Randevular", icon: CalendarDays },
-  { href: "/dashboard/catalog", label: "Katalog", icon: BookOpen },
-];
+function getBottomTabs(bookingEnabled: boolean): NavLink[] {
+  return [
+    { href: "/dashboard", label: "Bugün", icon: LayoutDashboard },
+    bookingEnabled
+      ? { href: "/dashboard/appointments", label: "Randevular", icon: CalendarDays }
+      : { href: "/dashboard/analiz", label: "Analiz", icon: BarChart3 },
+    { href: "/dashboard/catalog", label: "Katalog", icon: BookOpen },
+  ];
+}
 
 export interface SidebarBusiness {
   name: string;
@@ -75,16 +79,18 @@ export function Sidebar({
   businessType,
   business,
   newAppointmentsCount = 0,
+  bookingEnabled = true,
   newCommentsCount = 0,
 }: {
   businessType: BusinessType | null;
   business: SidebarBusiness | null;
   newAppointmentsCount?: number;
+  bookingEnabled?: boolean;
   newCommentsCount?: number;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const groups = getGroups(businessType);
+  const groups = getGroups(businessType, bookingEnabled);
   const badges: Record<string, number> = {
     "/dashboard/appointments": newAppointmentsCount,
     "/dashboard/analiz": newCommentsCount,
@@ -147,7 +153,7 @@ export function Sidebar({
         aria-label="Hızlı menü"
         className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
-        {BOTTOM_TABS.map(({ href, label, icon: Icon }) => {
+        {getBottomTabs(bookingEnabled).map(({ href, label, icon: Icon }) => {
           const active = pathname === href;
           return (
             <Link

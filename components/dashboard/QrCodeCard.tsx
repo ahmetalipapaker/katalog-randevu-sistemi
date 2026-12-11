@@ -13,7 +13,8 @@ export function QrCodeCard({ slug }: { slug: string }) {
     const url = `${window.location.origin}/${slug}`;
     setPublicUrl(url);
     if (canvasRef.current) {
-      QRCode.toCanvas(canvasRef.current, url, { width: 160, margin: 1 });
+      // Tagged so scans show up as "Masadaki QR kod" in Analiz.
+      QRCode.toCanvas(canvasRef.current, `${url}?k=qr`, { width: 160, margin: 1 });
     }
   }, [slug]);
 

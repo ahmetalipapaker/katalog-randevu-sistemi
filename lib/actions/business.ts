@@ -184,6 +184,7 @@ export async function updateBusiness(
 
   const update: BusinessUpdate = {
     customer_ai_enabled: customerAiEnabled,
+    booking_enabled: formData.get("booking_enabled") === "on",
     name,
     business_type: businessType,
     theme_color: parseThemeColor(formData.get("theme_color")),

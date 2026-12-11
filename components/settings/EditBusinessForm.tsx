@@ -43,6 +43,7 @@ export function EditBusinessForm({ business }: { business: Business }) {
   const [catalogLabel, setCatalogLabel] = useState(business.catalog_label ?? "");
   const [bookingCtaLabel, setBookingCtaLabel] = useState(business.booking_cta_label ?? "");
   const [customerAiEnabled, setCustomerAiEnabled] = useState(business.customer_ai_enabled ?? false);
+  const [bookingEnabled, setBookingEnabled] = useState(business.booking_enabled !== false);
 
   function applyTemplate(template: DesignTemplate) {
     setThemeColor(template.themeColor);
@@ -97,6 +98,23 @@ export function EditBusinessForm({ business }: { business: Business }) {
               </select>
               <p className="text-xs text-muted-foreground">
                 Randevu mu yoksa masa rezervasyonu mu alacağını belirler.
+              </p>
+            </div>
+
+            <div className="space-y-1 rounded-md border p-3">
+              <label className="flex items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  name="booking_enabled"
+                  checked={bookingEnabled}
+                  onChange={(e) => setBookingEnabled(e.target.checked)}
+                  className="h-4 w-4 rounded border-input"
+                />
+                Online randevu / rezervasyon alıyorum
+              </label>
+              <p className="text-xs text-muted-foreground">
+                Kapatırsan müşteri sayfandaki randevu butonu kalkar, sayfan dijital katalog olarak çalışır. Panelde
+                Randevular gizlenir; Analiz ziyaret ve WhatsApp, Yol Tarifi gibi dokunuşlara göre çalışır.
               </p>
             </div>
 

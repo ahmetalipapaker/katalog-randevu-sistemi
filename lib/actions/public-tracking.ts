@@ -1,7 +1,8 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import type { ContentViewTargetType, ReactionType } from "@/lib/types/database";
+import type { ContentViewTargetType, PageEventKind, ReactionType } from "@/lib/types/database";
+import { sanitizeSource } from "@/lib/page-sources";
 
 // Fire-and-forget from the public page — a failed tracking insert should
 // never surface an error to the customer or block their browsing.
@@ -13,6 +14,15 @@ export async function logContentView(
 ): Promise<void> {
   const supabase = await createClient();
   await supabase.from("content_views").insert({ business_id: businessId, target_type: targetType, target_id: targetId });
+}
+
+const PAGE_EVENT_KINDS: PageEventKind[] = ["visit", "whatsapp", "directions", "instagram", "share", "booking_open"];
+
+// Anonymous counts only: no IP, device id or cookie is stored.
+export async function logPageEvent(businessId: string, kind: PageEventKind, source: string | null): Promise<void> {
+  if (!PAGE_EVENT_KINDS.includes(kind)) return;
+  const supabase = await createClient();
+  await supabase.from("page_events").insert({ business_id: businessId, kind, source: sanitizeSource(source) });
 }
 
 const MAX_COMMENT_LENGTH = 500;

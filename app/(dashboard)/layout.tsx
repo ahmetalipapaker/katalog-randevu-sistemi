@@ -50,6 +50,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         business={business ? { name: business.name, logoUrl: business.logo_url, plan: business.plan } : null}
         newAppointmentsCount={newAppointmentsCount}
         newCommentsCount={newCommentsCount}
+        bookingEnabled={business?.booking_enabled !== false}
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between gap-3 border-b bg-card px-4 py-3 sm:px-6">
